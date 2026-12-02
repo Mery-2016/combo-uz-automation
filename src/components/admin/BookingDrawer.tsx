@@ -312,22 +312,22 @@ export function BookingDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[#16171A]/35">
-      <div className="w-full max-w-[480px] h-full bg-[#FFFFFF] border-l border-[#D8D5CE] flex flex-col">
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#0B0E14]/35">
+      <div className="w-full max-w-[480px] h-full bg-[#FFFFFF] border-l border-[#D1DBE5] flex flex-col">
         {/* Drawer Header */}
-        <div className="px-5 py-4 border-b border-[#D8D5CE] flex items-center justify-between bg-[#F7F6F2]">
+        <div className="px-5 py-4 border-b border-[#D1DBE5] flex items-center justify-between bg-[#F4F7FA]">
           <div>
-            <div className="font-mono-tabular text-[12px] text-[#5B5E66]">
+            <div className="font-mono-tabular text-[12px] text-[#475569]">
               ЗАЯВКА #{bookingId}
               {detail ? ` · ${detail.client.language.toUpperCase()}` : ''}
             </div>
-            <h2 className="text-[16px] font-semibold text-[#16171A]">
+            <h2 className="text-[16px] font-semibold text-[#0B0E14]">
               {detail ? detail.client.fullName : 'Загрузка...'}
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center border border-[#D8D5CE] bg-[#FFFFFF] rounded-[2px] hover:border-[#16171A] cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center border border-[#D1DBE5] bg-[#FFFFFF] rounded-[2px] hover:border-[#0B0E14] cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -336,15 +336,15 @@ export function BookingDrawer({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {loading && !detail ? (
-            <div className="text-[13px] text-[#5B5E66]">Загрузка карточки...</div>
+            <div className="text-[13px] text-[#475569]">Загрузка карточки...</div>
           ) : detail ? (
             <>
               {/* Client Contact & Telegram Status */}
-              <div className="p-3.5 bg-[#F7F6F2] border border-[#D8D5CE] space-y-2">
+              <div className="p-3.5 bg-[#F4F7FA] border border-[#D1DBE5] space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <a
                     href={`tel:${detail.client.phone}`}
-                    className="inline-flex items-center gap-1.5 font-mono-tabular text-[13px] font-medium text-[#16171A] hover:text-[#B84A24]"
+                    className="inline-flex items-center gap-1.5 font-mono-tabular text-[13px] font-medium text-[#0B0E14] hover:text-[#0B6E99]"
                   >
                     <Phone className="w-3.5 h-3.5" strokeWidth={1.5} />
                     {formatPhoneDisplay(detail.client.phone)}
@@ -362,7 +362,7 @@ export function BookingDrawer({
                   )}
                 </div>
                 {detail.booking.clientNote && (
-                  <div className="text-[12px] text-[#5B5E66] border-t border-[#D8D5CE] pt-2">
+                  <div className="text-[12px] text-[#475569] border-t border-[#D1DBE5] pt-2">
                     Комментарий клиента: {detail.booking.clientNote}
                   </div>
                 )}
@@ -376,25 +376,25 @@ export function BookingDrawer({
 
               {/* Section 1: Visit Schedule & Status */}
               <section className="space-y-3">
-                <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5B5E66]">
+                <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#475569]">
                   01 / График выезда и статус
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Дата выезда</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Дата выезда</label>
                     <input
                       type="date"
                       value={visitDate}
                       onChange={(e) => setVisitDate(e.target.value)}
-                      className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px] focus:outline-none focus:border-[#16171A]"
+                      className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px] focus:outline-none focus:border-[#0B0E14]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Слот времени</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Слот времени</label>
                     <select
                       value={timeSlot}
                       onChange={(e) => setTimeSlot(e.target.value)}
-                      className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#16171A]"
+                      className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#0B0E14]"
                     >
                       {TIME_SLOTS.map((s) => (
                         <option key={s} value={s}>
@@ -407,11 +407,11 @@ export function BookingDrawer({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Статус заявки</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Статус заявки</label>
                     <select
                       value={status}
                       onChange={(e) => setStatus(e.target.value as BookingStatus)}
-                      className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#16171A]"
+                      className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#0B0E14]"
                     >
                       {BOOKING_STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -421,11 +421,11 @@ export function BookingDrawer({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Район</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Район</label>
                     <select
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
-                      className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#16171A]"
+                      className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#0B0E14]"
                     >
                       {TASHKENT_DISTRICTS.map((d) => (
                         <option key={d} value={d}>
@@ -437,22 +437,22 @@ export function BookingDrawer({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Адрес</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Адрес</label>
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px] focus:outline-none focus:border-[#16171A]"
+                    className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px] focus:outline-none focus:border-[#0B0E14]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Система</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Система</label>
                     <select
                       value={productInterest}
                       onChange={(e) => setProductInterest(e.target.value as ProductInterest)}
-                      className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#16171A]"
+                      className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#0B0E14]"
                     >
                       {PRODUCT_INTERESTS.map((p) => (
                         <option key={p} value={p}>
@@ -462,11 +462,11 @@ export function BookingDrawer({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Способ монтажа</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Способ монтажа</label>
                     <select
                       value={mountType}
                       onChange={(e) => setMountType(e.target.value as MountType | '')}
-                      className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#16171A]"
+                      className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#0B0E14]"
                     >
                       <option value="">Не выбран</option>
                       {MOUNT_TYPES.map((m) => (
@@ -479,7 +479,7 @@ export function BookingDrawer({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">
+                  <label className="block text-[11px] text-[#475569] mb-1">
                     Назначенный специалист
                   </label>
                   <select
@@ -487,7 +487,7 @@ export function BookingDrawer({
                     onChange={(e) =>
                       setSpecialistId(e.target.value ? Number(e.target.value) : '')
                     }
-                    className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#16171A]"
+                    className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF] focus:outline-none focus:border-[#0B0E14]"
                   >
                     <option value="">Любой свободный специалист</option>
                     {specialistsList.map((s) => (
@@ -499,100 +499,100 @@ export function BookingDrawer({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">
+                  <label className="block text-[11px] text-[#475569] mb-1">
                     Служебная заметка мастера
                   </label>
                   <textarea
                     rows={2}
                     value={adminNote}
                     onChange={(e) => setAdminNote(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px] focus:outline-none focus:border-[#16171A]"
+                    className="w-full p-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px] focus:outline-none focus:border-[#0B0E14]"
                   />
                 </div>
               </section>
 
               {/* Section 2: Measurement & Financials */}
-              <section className="space-y-3 pt-4 border-t border-[#D8D5CE]">
-                <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5B5E66]">
+              <section className="space-y-3 pt-4 border-t border-[#D1DBE5]">
+                <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#475569]">
                   02 / Итоги замера и финансы (UZS)
                 </h3>
                 <div className="grid grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Окон / створок</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Окон / створок</label>
                     <input
                       type="number"
                       min={0}
                       value={windowsCount}
                       onChange={(e) => setWindowsCount(Number(e.target.value))}
-                      className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                      className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Площадь (м²)</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Площадь (м²)</label>
                     <input
                       type="number"
                       step="0.01"
                       min={0}
                       value={totalAreaSqm}
                       onChange={(e) => setTotalAreaSqm(e.target.value)}
-                      className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                      className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Код ткани</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Код ткани</label>
                     <input
                       type="text"
                       value={fabricCode}
                       onChange={(e) => setFabricCode(e.target.value)}
                       placeholder="CMB-108"
-                      className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                      className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Сумма заказа</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Сумма заказа</label>
                     <input
                       type="number"
                       min={0}
                       step={10000}
                       value={totalAmountUzs}
                       onChange={(e) => setTotalAmountUzs(Number(e.target.value))}
-                      className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                      className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Предоплата</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Предоплата</label>
                     <input
                       type="number"
                       min={0}
                       step={10000}
                       value={prepaymentUzs}
                       onChange={(e) => setPrepaymentUzs(Number(e.target.value))}
-                      className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                      className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Себестоимость</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Себестоимость</label>
                     <input
                       type="number"
                       min={0}
                       step={10000}
                       value={materialCostUzs}
                       onChange={(e) => setMaterialCostUzs(Number(e.target.value))}
-                      className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                      className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Способ оплаты</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Способ оплаты</label>
                     <select
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                      className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF]"
+                      className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF]"
                     >
                       {PAYMENT_METHODS.map((pm) => (
                         <option key={pm} value={pm}>
@@ -602,11 +602,11 @@ export function BookingDrawer({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5B5E66] mb-1">Статус оплаты</label>
+                    <label className="block text-[11px] text-[#475569] mb-1">Статус оплаты</label>
                     <select
                       value={paymentStatus}
                       onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
-                      className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF]"
+                      className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF]"
                     >
                       {PAYMENT_STATUSES.map((ps) => (
                         <option key={ps} value={ps}>
@@ -617,15 +617,15 @@ export function BookingDrawer({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 border border-[#D8D5CE] bg-[#F7F6F2]">
-                  <div className="p-2.5 border-r border-[#D8D5CE]">
-                    <div className="text-[11px] text-[#5B5E66]">Остаток к доплате</div>
-                    <div className="font-mono-tabular text-[13px] font-semibold text-[#16171A] mt-0.5">
+                <div className="grid grid-cols-2 border border-[#D1DBE5] bg-[#F4F7FA]">
+                  <div className="p-2.5 border-r border-[#D1DBE5]">
+                    <div className="text-[11px] text-[#475569]">Остаток к доплате</div>
+                    <div className="font-mono-tabular text-[13px] font-semibold text-[#0B0E14] mt-0.5">
                       {formatUzs(balanceRemaining)}
                     </div>
                   </div>
                   <div className="p-2.5">
-                    <div className="text-[11px] text-[#5B5E66]">Чистая маржа</div>
+                    <div className="text-[11px] text-[#475569]">Чистая маржа</div>
                     <div
                       className={`font-mono-tabular text-[13px] font-semibold mt-0.5 ${
                         netMargin >= 0 ? 'text-[#1F6E43]' : 'text-[#B42318]'
@@ -638,29 +638,29 @@ export function BookingDrawer({
               </section>
 
               {/* Section 3: Telegram Notification Preview */}
-              <section className="space-y-3 pt-4 border-t border-[#D8D5CE]">
+              <section className="space-y-3 pt-4 border-t border-[#D1DBE5]">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={notifyOnSave}
                     onChange={(e) => setNotifyOnSave(e.target.checked)}
-                    className="w-4 h-4 accent-[#16171A]"
+                    className="w-4 h-4 accent-[#0B0E14]"
                   />
-                  <span className="text-[13px] font-medium text-[#16171A]">
+                  <span className="text-[13px] font-medium text-[#0B0E14]">
                     Уведомить клиента в Telegram при сохранении (язык:{' '}
                     {detail.client.language.toUpperCase()})
                   </span>
                 </label>
 
                 {notifyOnSave && (
-                  <pre className="p-3 bg-[#EFECE6] border border-[#D8D5CE] text-[12px] text-[#16171A] whitespace-pre-wrap font-sans leading-relaxed">
+                  <pre className="p-3 bg-[#EBF1F6] border border-[#D1DBE5] text-[12px] text-[#0B0E14] whitespace-pre-wrap font-sans leading-relaxed">
                     {previewText}
                   </pre>
                 )}
 
                 {/* Direct custom message */}
                 <div className="pt-2 space-y-2">
-                  <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.05em] text-[#5B5E66]">
+                  <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.05em] text-[#475569]">
                     <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.5} />
                     Быстрое сообщение клиенту
                   </label>
@@ -670,13 +670,13 @@ export function BookingDrawer({
                       value={customMsg}
                       onChange={(e) => setCustomMsg(e.target.value)}
                       placeholder="Мастер будет через 20 минут..."
-                      className="flex-1 h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px]"
+                      className="flex-1 h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px]"
                     />
                     <button
                       type="button"
                       onClick={handleSendCustomMessage}
                       disabled={sendingMsg || !customMsg.trim()}
-                      className="h-9 px-3 border border-[#16171A] bg-[#FFFFFF] text-[#16171A] text-[12px] font-medium rounded-[2px] hover:bg-[#16171A] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                      className="h-9 px-3 border border-[#0B0E14] bg-[#FFFFFF] text-[#0B0E14] text-[12px] font-medium rounded-[2px] hover:bg-[#0B0E14] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
                       Отправить
@@ -686,16 +686,16 @@ export function BookingDrawer({
               </section>
 
               {/* Section 4: Notification History */}
-              <section className="space-y-2 pt-4 border-t border-[#D8D5CE]">
-                <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5B5E66]">
+              <section className="space-y-2 pt-4 border-t border-[#D1DBE5]">
+                <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#475569]">
                   03 / История оповещений ({detail.logs?.length ?? 0})
                 </h3>
                 {detail.logs && detail.logs.length > 0 ? (
-                  <div className="border border-[#D8D5CE] divide-y divide-[#D8D5CE]">
+                  <div className="border border-[#D1DBE5] divide-y divide-[#D1DBE5]">
                     {detail.logs.map((log) => (
                       <div key={log.id} className="p-2.5 text-[12px]">
                         <div className="flex items-center justify-between font-mono-tabular text-[11px]">
-                          <span className="text-[#5B5E66]">
+                          <span className="text-[#475569]">
                             {log.channel} · {log.eventType}
                           </span>
                           <span
@@ -710,14 +710,14 @@ export function BookingDrawer({
                             {log.deliveryStatus}
                           </span>
                         </div>
-                        <div className="text-[#16171A] mt-1 whitespace-pre-wrap">
+                        <div className="text-[#0B0E14] mt-1 whitespace-pre-wrap">
                           {log.payloadText.replace(/<[^>]+>/g, '')}
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="text-[12px] text-[#5B5E66]">Оповещений пока не было.</div>
+                  <div className="text-[12px] text-[#475569]">Оповещений пока не было.</div>
                 )}
               </section>
             </>
@@ -725,11 +725,11 @@ export function BookingDrawer({
         </div>
 
         {/* Footer Save Action */}
-        <div className="px-5 py-3.5 border-t border-[#D8D5CE] bg-[#F7F6F2] flex items-center justify-end gap-2.5">
+        <div className="px-5 py-3.5 border-t border-[#D1DBE5] bg-[#F4F7FA] flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 border border-[#D8D5CE] bg-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:border-[#16171A] cursor-pointer"
+            className="h-9 px-4 border border-[#D1DBE5] bg-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:border-[#0B0E14] cursor-pointer"
           >
             Закрыть
           </button>
@@ -737,7 +737,7 @@ export function BookingDrawer({
             type="button"
             onClick={handleSaveAll}
             disabled={saving || !detail}
-            className="h-9 px-5 bg-[#B84A24] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#16171A] transition-colors disabled:opacity-50 cursor-pointer"
+            className="h-9 px-5 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors disabled:opacity-50 cursor-pointer"
           >
             {saving ? 'Сохранение...' : 'Сохранить изменения'}
           </button>

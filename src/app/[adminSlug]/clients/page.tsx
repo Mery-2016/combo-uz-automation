@@ -54,9 +54,9 @@ export default function AdminClientsPage() {
 
   return (
     <AdminShell adminSlug={params.adminSlug}>
-      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D8D5CE] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#5B5E66]">
+          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
             03 / ЕДИНАЯ CRM-БАЗА
           </div>
           <h1 className="text-[20px] font-semibold tracking-[-0.02em]">
@@ -65,7 +65,7 @@ export default function AdminClientsPage() {
         </div>
         <div className="relative w-full sm:w-[320px]">
           <Search
-            className="w-4 h-4 text-[#5B5E66] absolute left-3 top-1/2 -translate-y-1/2"
+            className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2"
             strokeWidth={1.5}
           />
           <input
@@ -73,16 +73,16 @@ export default function AdminClientsPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Имя, телефон или адрес..."
-            className="w-full h-9 pl-9 pr-3 bg-[#FFFFFF] border border-[#D8D5CE] rounded-[2px] text-[13px] focus:outline-none focus:border-[#16171A]"
+            className="w-full h-9 pl-9 pr-3 bg-[#FFFFFF] border border-[#D1DBE5] rounded-[2px] text-[13px] focus:outline-none focus:border-[#0B0E14]"
           />
         </div>
       </div>
 
       <div className="p-6">
-        <div className="bg-[#FFFFFF] border border-[#D8D5CE] overflow-x-auto">
+        <div className="bg-[#FFFFFF] border border-[#D1DBE5] overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[820px]">
             <thead>
-              <tr className="border-b border-[#D8D5CE] bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#5B5E66]">
+              <tr className="border-b border-[#D1DBE5] bg-[#F4F7FA] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#475569]">
                 <th className="px-4 py-2.5">Клиент</th>
                 <th className="px-4 py-2.5">Телефон</th>
                 <th className="px-4 py-2.5">Язык</th>
@@ -92,25 +92,25 @@ export default function AdminClientsPage() {
                 <th className="px-4 py-2.5 text-right">Оборот (UZS)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D8D5CE] text-[13px]">
+            <tbody className="divide-y divide-[#D1DBE5] text-[13px]">
               {loading && items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#5B5E66]">
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#475569]">
                     Загрузка клиентов...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#5B5E66]">
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#475569]">
                     Клиенты не найдены.
                   </td>
                 </tr>
               ) : (
                 items.map((c) => (
-                  <tr key={c.id} className="h-[44px] hover:bg-[#EFECE6]/50">
-                    <td className="px-4 py-2 font-medium text-[#16171A]">{c.fullName}</td>
+                  <tr key={c.id} className="h-[44px] hover:bg-[#EBF1F6]/50">
+                    <td className="px-4 py-2 font-medium text-[#0B0E14]">{c.fullName}</td>
                     <td className="px-4 py-2 font-mono-tabular">
-                      <a href={`tel:${c.phone}`} className="hover:text-[#B84A24]">
+                      <a href={`tel:${c.phone}`} className="hover:text-[#0B6E99]">
                         {formatPhoneDisplay(c.phone)}
                       </a>
                     </td>
@@ -118,13 +118,13 @@ export default function AdminClientsPage() {
                       {c.language}
                     </td>
                     <td className="px-4 py-2 max-w-[260px]">
-                      <div className="truncate text-[#16171A]">
+                      <div className="truncate text-[#0B0E14]">
                         {c.defaultDistrict
                           ? DISTRICT_LABELS[c.defaultDistrict as keyof typeof DISTRICT_LABELS]?.ru ||
                             c.defaultDistrict
                           : '—'}
                       </div>
-                      <div className="truncate text-[12px] text-[#5B5E66]">
+                      <div className="truncate text-[12px] text-[#475569]">
                         {c.defaultAddress || ''}
                       </div>
                     </td>
@@ -144,7 +144,7 @@ export default function AdminClientsPage() {
                     <td className="px-4 py-2 text-right font-mono-tabular">
                       <div>{c.stats.bookingsCount}</div>
                       {c.stats.lastVisitDate && (
-                        <div className="text-[11px] text-[#5B5E66]">
+                        <div className="text-[11px] text-[#475569]">
                           посл. {formatDateDots(c.stats.lastVisitDate)}
                         </div>
                       )}

@@ -87,25 +87,25 @@ export default function AdminFinancePage() {
 
   return (
     <AdminShell adminSlug={params.adminSlug}>
-      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D8D5CE] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#5B5E66]">
+          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
             04 / ФИНАНСОВЫЙ И ПРОИЗВОДСТВЕННЫЙ УЧЕТ
           </div>
           <h1 className="text-[20px] font-semibold tracking-[-0.02em]">
             Выручка, авансы и чистая маржа
           </h1>
         </div>
-        <div className="flex border border-[#D8D5CE] bg-[#FFFFFF]">
+        <div className="flex border border-[#D1DBE5] bg-[#FFFFFF]">
           {PERIODS.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => setPeriod(p.id)}
-              className={`px-3.5 h-9 text-[13px] font-medium border-r last:border-r-0 border-[#D8D5CE] cursor-pointer ${
+              className={`px-3.5 h-9 text-[13px] font-medium border-r last:border-r-0 border-[#D1DBE5] cursor-pointer ${
                 period === p.id
-                  ? 'bg-[#16171A] text-[#FFFFFF]'
-                  : 'bg-[#FFFFFF] text-[#16171A] hover:bg-[#EFECE6]'
+                  ? 'bg-[#0B0E14] text-[#FFFFFF]'
+                  : 'bg-[#FFFFFF] text-[#0B0E14] hover:bg-[#EBF1F6]'
               }`}
             >
               {p.label}
@@ -115,44 +115,44 @@ export default function AdminFinancePage() {
       </div>
 
       {/* KPI Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-6 bg-[#FFFFFF] border-b border-[#D8D5CE]">
-        <div className="p-4 border-b lg:border-b-0 border-r border-[#D8D5CE]">
-          <div className="text-[11px] uppercase tracking-[0.04em] text-[#5B5E66]">Выручка</div>
+      <div className="grid grid-cols-2 lg:grid-cols-6 bg-[#FFFFFF] border-b border-[#D1DBE5]">
+        <div className="p-4 border-b lg:border-b-0 border-r border-[#D1DBE5]">
+          <div className="text-[11px] uppercase tracking-[0.04em] text-[#475569]">Выручка</div>
           <div className="mt-1 font-mono-tabular text-[17px] font-semibold">
             {formatUzs(analytics?.totalRevenueUzs ?? 0)}
           </div>
         </div>
-        <div className="p-4 border-b lg:border-b-0 lg:border-r border-[#D8D5CE]">
-          <div className="text-[11px] uppercase tracking-[0.04em] text-[#5B5E66]">Получено (авансы)</div>
+        <div className="p-4 border-b lg:border-b-0 lg:border-r border-[#D1DBE5]">
+          <div className="text-[11px] uppercase tracking-[0.04em] text-[#475569]">Получено (авансы)</div>
           <div className="mt-1 font-mono-tabular text-[17px] font-semibold text-[#1F6E43]">
             {formatUzs(analytics?.totalPrepaymentUzs ?? 0)}
           </div>
         </div>
-        <div className="p-4 border-b lg:border-b-0 border-r border-[#D8D5CE]">
-          <div className="text-[11px] uppercase tracking-[0.04em] text-[#5B5E66]">Долг / Остаток</div>
+        <div className="p-4 border-b lg:border-b-0 border-r border-[#D1DBE5]">
+          <div className="text-[11px] uppercase tracking-[0.04em] text-[#475569]">Долг / Остаток</div>
           <div className="mt-1 font-mono-tabular text-[17px] font-semibold text-[#B4690E]">
             {formatUzs(analytics?.remainingBalanceUzs ?? 0)}
           </div>
         </div>
-        <div className="p-4 border-b lg:border-b-0 lg:border-r border-[#D8D5CE]">
-          <div className="text-[11px] uppercase tracking-[0.04em] text-[#5B5E66]">Себестоимость</div>
+        <div className="p-4 border-b lg:border-b-0 lg:border-r border-[#D1DBE5]">
+          <div className="text-[11px] uppercase tracking-[0.04em] text-[#475569]">Себестоимость</div>
           <div className="mt-1 font-mono-tabular text-[17px] font-semibold">
             {formatUzs(analytics?.totalMaterialCostUzs ?? 0)}
           </div>
         </div>
-        <div className="p-4 border-r border-[#D8D5CE]">
-          <div className="text-[11px] uppercase tracking-[0.04em] text-[#5B5E66]">Чистая маржа</div>
+        <div className="p-4 border-r border-[#D1DBE5]">
+          <div className="text-[11px] uppercase tracking-[0.04em] text-[#475569]">Чистая маржа</div>
           <div className="mt-1 font-mono-tabular text-[17px] font-semibold text-[#1F6E43]">
             {formatUzs(analytics?.netMarginUzs ?? 0)}
           </div>
         </div>
         <div className="p-4">
-          <div className="text-[11px] uppercase tracking-[0.04em] text-[#5B5E66]">
+          <div className="text-[11px] uppercase tracking-[0.04em] text-[#475569]">
             Замер → Заказ
           </div>
-          <div className="mt-1 font-mono-tabular text-[17px] font-semibold text-[#B84A24]">
+          <div className="mt-1 font-mono-tabular text-[17px] font-semibold text-[#0B6E99]">
             {analytics?.conversionRate ?? 0}%{' '}
-            <span className="text-[12px] text-[#5B5E66] font-normal">
+            <span className="text-[12px] text-[#475569] font-normal">
               ({analytics?.convertedOrdersCount ?? 0}/{analytics?.nonCanceledCount ?? 0})
             </span>
           </div>
@@ -162,19 +162,19 @@ export default function AdminFinancePage() {
       <div className="p-6 space-y-6">
         {/* Production & District Breakdown */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-[#FFFFFF] border border-[#D8D5CE] p-5 space-y-2">
-            <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-[#5B5E66]">
+          <div className="bg-[#FFFFFF] border border-[#D1DBE5] p-5 space-y-2">
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-[#475569]">
               Объем производства
             </h2>
             <div className="grid grid-cols-2 gap-4 pt-2">
-              <div className="p-3 bg-[#F7F6F2] border border-[#D8D5CE]">
-                <div className="text-[11px] text-[#5B5E66]">Площадь полотен</div>
+              <div className="p-3 bg-[#F4F7FA] border border-[#D1DBE5]">
+                <div className="text-[11px] text-[#475569]">Площадь полотен</div>
                 <div className="font-mono-tabular text-[20px] font-semibold mt-0.5">
                   {analytics?.totalAreaSqm ?? 0} м²
                 </div>
               </div>
-              <div className="p-3 bg-[#F7F6F2] border border-[#D8D5CE]">
-                <div className="text-[11px] text-[#5B5E66]">Количество створок</div>
+              <div className="p-3 bg-[#F4F7FA] border border-[#D1DBE5]">
+                <div className="text-[11px] text-[#475569]">Количество створок</div>
                 <div className="font-mono-tabular text-[20px] font-semibold mt-0.5">
                   {analytics?.totalWindows ?? 0} шт.
                 </div>
@@ -182,22 +182,22 @@ export default function AdminFinancePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-2 bg-[#FFFFFF] border border-[#D8D5CE] p-5">
-            <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-[#5B5E66] mb-3">
+          <div className="lg:col-span-2 bg-[#FFFFFF] border border-[#D1DBE5] p-5">
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-[#475569] mb-3">
               Разбивка по районам Ташкента
             </h2>
             {districtEntries.length === 0 ? (
-              <div className="text-[13px] text-[#5B5E66]">Нет данных за выбранный период.</div>
+              <div className="text-[13px] text-[#475569]">Нет данных за выбранный период.</div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {districtEntries.map(([dist, info]) => (
                   <div
                     key={dist}
-                    className="px-3 py-2 border border-[#D8D5CE] flex items-center justify-between text-[13px]"
+                    className="px-3 py-2 border border-[#D1DBE5] flex items-center justify-between text-[13px]"
                   >
                     <span>
                       {DISTRICT_LABELS[dist as keyof typeof DISTRICT_LABELS]?.ru || dist}{' '}
-                      <span className="font-mono-tabular text-[#5B5E66]">({info.count})</span>
+                      <span className="font-mono-tabular text-[#475569]">({info.count})</span>
                     </span>
                     <span className="font-mono-tabular font-medium">
                       {formatUzs(info.revenueUzs)}
@@ -210,10 +210,10 @@ export default function AdminFinancePage() {
         </div>
 
         {/* Orders Accounting Ledger */}
-        <div className="bg-[#FFFFFF] border border-[#D8D5CE] overflow-x-auto">
+        <div className="bg-[#FFFFFF] border border-[#D1DBE5] overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[880px]">
             <thead>
-              <tr className="border-b border-[#D8D5CE] bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#5B5E66]">
+              <tr className="border-b border-[#D1DBE5] bg-[#F4F7FA] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#475569]">
                 <th className="px-4 py-2.5">Заявка</th>
                 <th className="px-4 py-2.5">Клиент</th>
                 <th className="px-4 py-2.5">Ткань / Площадь</th>
@@ -224,7 +224,7 @@ export default function AdminFinancePage() {
                 <th className="px-4 py-2.5">Оплата</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D8D5CE] text-[13px]">
+            <tbody className="divide-y divide-[#D1DBE5] text-[13px]">
               {rows.map((r) => {
                 const total = Number(r.accounting?.totalAmountUzs ?? 0);
                 const prepay = Number(r.accounting?.prepaymentUzs ?? 0);
@@ -237,16 +237,16 @@ export default function AdminFinancePage() {
                   <tr
                     key={r.booking.id}
                     onClick={() => setSelectedId(r.booking.id)}
-                    className="h-[44px] hover:bg-[#EFECE6]/60 cursor-pointer"
+                    className="h-[44px] hover:bg-[#EBF1F6]/60 cursor-pointer"
                   >
                     <td className="px-4 py-2 font-mono-tabular">
                       <span className="font-medium">#{r.booking.id}</span>
-                      <span className="text-[#5B5E66] ml-2">
+                      <span className="text-[#475569] ml-2">
                         {formatDateDots(r.booking.visitDate)}
                       </span>
                     </td>
                     <td className="px-4 py-2">{r.client.fullName}</td>
-                    <td className="px-4 py-2 font-mono-tabular text-[12px] text-[#5B5E66]">
+                    <td className="px-4 py-2 font-mono-tabular text-[12px] text-[#475569]">
                       {r.accounting?.fabricCode || '—'} · {r.accounting?.totalAreaSqm || '0'} м²
                     </td>
                     <td className="px-4 py-2 text-right font-mono-tabular">

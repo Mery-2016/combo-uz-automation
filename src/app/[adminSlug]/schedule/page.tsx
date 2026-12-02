@@ -147,8 +147,8 @@ export default function AdminSchedulePage() {
 
   return (
     <AdminShell adminSlug={params.adminSlug}>
-      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D8D5CE]">
-        <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#5B5E66]">
+      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5]">
+        <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
           02 / ГРАФИК РАБОТЫ ЗАМЕРЩИКОВ
         </div>
         <h1 className="text-[20px] font-semibold tracking-[-0.02em]">
@@ -159,26 +159,26 @@ export default function AdminSchedulePage() {
       <div className="p-6 space-y-8">
         {/* Scheduled Visits Grid */}
         <section className="space-y-3">
-          <h2 className="text-[14px] font-semibold uppercase tracking-[0.04em] text-[#16171A]">
+          <h2 className="text-[14px] font-semibold uppercase tracking-[0.04em] text-[#0B0E14]">
             Сетка запланированных выездов (нажмите для переноса в 2 клика)
           </h2>
           {sortedDates.length === 0 ? (
-            <div className="p-6 bg-[#FFFFFF] border border-[#D8D5CE] text-[13px] text-[#5B5E66]">
+            <div className="p-6 bg-[#FFFFFF] border border-[#D1DBE5] text-[13px] text-[#475569]">
               Активных выездов пока нет.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {sortedDates.map((d) => (
-                <div key={d} className="bg-[#FFFFFF] border border-[#D8D5CE]">
-                  <div className="px-4 py-2.5 bg-[#F7F6F2] border-b border-[#D8D5CE] flex items-center justify-between">
+                <div key={d} className="bg-[#FFFFFF] border border-[#D1DBE5]">
+                  <div className="px-4 py-2.5 bg-[#F4F7FA] border-b border-[#D1DBE5] flex items-center justify-between">
                     <span className="font-mono-tabular text-[13px] font-semibold">
                       {formatDateShort(d, 'ru')}
                     </span>
-                    <span className="font-mono-tabular text-[12px] text-[#5B5E66]">
+                    <span className="font-mono-tabular text-[12px] text-[#475569]">
                       {groupedByDate[d].length} выезд(а)
                     </span>
                   </div>
-                  <div className="divide-y divide-[#D8D5CE]">
+                  <div className="divide-y divide-[#D1DBE5]">
                     {groupedByDate[d]
                       .sort((a, b) => a.booking.timeSlot.localeCompare(b.booking.timeSlot))
                       .map((item) => (
@@ -186,16 +186,16 @@ export default function AdminSchedulePage() {
                           key={item.booking.id}
                           type="button"
                           onClick={() => setSelectedId(item.booking.id)}
-                          className="w-full px-4 py-2.5 text-left hover:bg-[#EFECE6]/60 flex items-start justify-between gap-2 cursor-pointer"
+                          className="w-full px-4 py-2.5 text-left hover:bg-[#EBF1F6]/60 flex items-start justify-between gap-2 cursor-pointer"
                         >
                           <div>
-                            <div className="font-mono-tabular text-[12px] font-semibold text-[#B84A24]">
+                            <div className="font-mono-tabular text-[12px] font-semibold text-[#0B6E99]">
                               {item.booking.timeSlot.replace('-', '–')} · #{item.booking.id}
                             </div>
-                            <div className="text-[13px] font-medium text-[#16171A]">
+                            <div className="text-[13px] font-medium text-[#0B0E14]">
                               {item.client.fullName}
                             </div>
-                            <div className="text-[12px] text-[#5B5E66]">
+                            <div className="text-[12px] text-[#475569]">
                               {item.booking.district}, {item.booking.address}
                             </div>
                           </div>
@@ -210,13 +210,13 @@ export default function AdminSchedulePage() {
 
         {/* Weekly Slot Rules Matrix */}
         <section className="space-y-3">
-          <h2 className="text-[14px] font-semibold uppercase tracking-[0.04em] text-[#16171A]">
+          <h2 className="text-[14px] font-semibold uppercase tracking-[0.04em] text-[#0B0E14]">
             Недельная матрица слотов (лимит замерщиков на интервал)
           </h2>
-          <div className="bg-[#FFFFFF] border border-[#D8D5CE] overflow-x-auto">
+          <div className="bg-[#FFFFFF] border border-[#D1DBE5] overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[780px]">
               <thead>
-                <tr className="border-b border-[#D8D5CE] bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#5B5E66]">
+                <tr className="border-b border-[#D1DBE5] bg-[#F4F7FA] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#475569]">
                   <th className="px-4 py-2.5">День недели</th>
                   <th className="px-4 py-2.5">09:00–11:00</th>
                   <th className="px-4 py-2.5">11:00–13:00</th>
@@ -225,10 +225,10 @@ export default function AdminSchedulePage() {
                   <th className="px-4 py-2.5">18:00–20:00</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D8D5CE] text-[13px]">
+              <tbody className="divide-y divide-[#D1DBE5] text-[13px]">
                 {rulesByDay.map((dayGroup) => (
                   <tr key={dayGroup.day}>
-                    <td className="px-4 py-3 font-medium text-[#16171A]">{dayGroup.label}</td>
+                    <td className="px-4 py-3 font-medium text-[#0B0E14]">{dayGroup.label}</td>
                     {dayGroup.items.map((rule) => (
                       <td key={rule.id} className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
@@ -237,8 +237,8 @@ export default function AdminSchedulePage() {
                             onClick={() => toggleRule(rule)}
                             className={`px-2 py-0.5 text-[11px] font-mono-tabular border rounded-[2px] cursor-pointer ${
                               rule.isActive
-                                ? 'bg-[#16171A] text-[#FFFFFF] border-[#16171A]'
-                                : 'bg-[#EFECE6] text-[#5B5E66] border-[#D8D5CE]'
+                                ? 'bg-[#0B0E14] text-[#FFFFFF] border-[#0B0E14]'
+                                : 'bg-[#EBF1F6] text-[#475569] border-[#D1DBE5]'
                             }`}
                           >
                             {rule.isActive ? 'ВКЛ' : 'ВЫКЛ'}
@@ -250,7 +250,7 @@ export default function AdminSchedulePage() {
                             value={rule.maxBookings}
                             onChange={(e) => updateRuleCapacity(rule, Number(e.target.value))}
                             title="Лимит заявок на слот"
-                            className="w-12 h-7 px-1.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[12px] text-center"
+                            className="w-12 h-7 px-1.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[12px] text-center"
                           />
                         </div>
                       </td>
@@ -266,30 +266,30 @@ export default function AdminSchedulePage() {
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <form
             onSubmit={handleAddOverride}
-            className="bg-[#FFFFFF] border border-[#D8D5CE] p-5 space-y-3"
+            className="bg-[#FFFFFF] border border-[#D1DBE5] p-5 space-y-3"
           >
             <h2 className="text-[14px] font-semibold uppercase tracking-[0.04em]">
               Блокировка даты или исключение
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-[#5B5E66] mb-1">Дата</label>
+                <label className="block text-[11px] text-[#475569] mb-1">Дата</label>
                 <input
                   type="date"
                   required
                   value={overrideDate}
                   onChange={(e) => setOverrideDate(e.target.value)}
-                  className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                  className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#5B5E66] mb-1">
+                <label className="block text-[11px] text-[#475569] mb-1">
                   Слот (пусто = весь день)
                 </label>
                 <select
                   value={overrideSlot}
                   onChange={(e) => setOverrideSlot(e.target.value)}
-                  className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px] bg-[#FFFFFF]"
+                  className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px] bg-[#FFFFFF]"
                 >
                   <option value="">Весь день</option>
                   <option value="09:00-11:00">09:00–11:00</option>
@@ -302,7 +302,7 @@ export default function AdminSchedulePage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-[#5B5E66] mb-1">
+                <label className="block text-[11px] text-[#475569] mb-1">
                   Лимит мест (0 = закрыто)
                 </label>
                 <input
@@ -311,38 +311,38 @@ export default function AdminSchedulePage() {
                   max={10}
                   value={overrideMax}
                   onChange={(e) => setOverrideMax(Number(e.target.value))}
-                  className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                  className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#5B5E66] mb-1">Причина</label>
+                <label className="block text-[11px] text-[#475569] mb-1">Причина</label>
                 <input
                   type="text"
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
                   placeholder="Выходной / Праздник"
-                  className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px]"
+                  className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px]"
                 />
               </div>
             </div>
             <button
               type="submit"
-              className="h-9 px-4 bg-[#16171A] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#B84A24] cursor-pointer"
+              className="h-9 px-4 bg-[#0B0E14] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B6E99] cursor-pointer"
             >
               Применить исключение
             </button>
           </form>
 
-          <div className="bg-[#FFFFFF] border border-[#D8D5CE] p-5 space-y-3">
+          <div className="bg-[#FFFFFF] border border-[#D1DBE5] p-5 space-y-3">
             <h2 className="text-[14px] font-semibold uppercase tracking-[0.04em]">
               Активные исключения ({overrides.length})
             </h2>
             {overrides.length === 0 ? (
-              <div className="text-[13px] text-[#5B5E66]">
+              <div className="text-[13px] text-[#475569]">
                 Ближайших закрытых дней или исключений нет.
               </div>
             ) : (
-              <div className="border border-[#D8D5CE] divide-y divide-[#D8D5CE]">
+              <div className="border border-[#D1DBE5] divide-y divide-[#D1DBE5]">
                 {overrides.map((ov) => (
                   <div
                     key={ov.id}
@@ -352,20 +352,20 @@ export default function AdminSchedulePage() {
                       <span className="font-mono-tabular font-medium">
                         {formatDateDots(ov.overrideDate)}
                       </span>
-                      <span className="font-mono-tabular text-[#5B5E66] ml-2">
+                      <span className="font-mono-tabular text-[#475569] ml-2">
                         {ov.timeSlot ? ov.timeSlot.replace('-', '–') : 'Весь день'}
                       </span>
-                      <span className="ml-2 text-[#B84A24] font-mono-tabular">
+                      <span className="ml-2 text-[#0B6E99] font-mono-tabular">
                         лимит: {ov.maxBookings}
                       </span>
                       {ov.reason && (
-                        <span className="ml-2 text-[#5B5E66]">· {ov.reason}</span>
+                        <span className="ml-2 text-[#475569]">· {ov.reason}</span>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => handleDeleteOverride(ov.id)}
-                      className="p-1 text-[#5B5E66] hover:text-[#B42318] cursor-pointer"
+                      className="p-1 text-[#475569] hover:text-[#B42318] cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                     </button>

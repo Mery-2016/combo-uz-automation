@@ -167,7 +167,7 @@ export function BookingAssistant({
           onClick={() => onOpenChange(true)}
           className="fixed bottom-5 right-5 z-40 h-12 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] border border-[var(--border-strong)] rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] hover:border-[var(--accent-brand)] transition-colors flex items-center gap-2.5 cursor-pointer"
         >
-          <span className="w-2 h-2 bg-[var(--accent-brand)] inline-block" />
+          <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
           <Bot className="w-4 h-4" strokeWidth={1.5} />
           <span className="text-[13px] font-medium">
             {lang === 'uz' ? 'Assistent bilan yozilish' : 'Ассистент записи'}

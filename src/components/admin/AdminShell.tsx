@@ -40,9 +40,9 @@ export function AdminShell({ adminSlug, children }: AdminShellProps) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F7F6F2] text-[#16171A]">
-      {/* Fixed Left Rail (#16171A) */}
-      <aside className="w-full lg:w-[220px] lg:min-h-screen bg-[#16171A] text-[#FFFFFF] flex flex-col shrink-0 border-b lg:border-b-0 lg:border-r border-[#2B2D33]">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F4F7FA] text-[#0B0E14]">
+      {/* Fixed Left Rail (#0B0E14) */}
+      <aside className="w-full lg:w-[220px] lg:min-h-screen bg-[#0B0E14] text-[#FFFFFF] flex flex-col shrink-0 border-b lg:border-b-0 lg:border-r border-[#2B2D33]">
         <div className="px-5 py-4 border-b border-[#2B2D33] flex items-center justify-between lg:block">
           <div>
             <img
@@ -57,7 +57,7 @@ export function AdminShell({ adminSlug, children }: AdminShellProps) {
           <button
             onClick={handleLogout}
             disabled={loggingOut}
-            className="lg:hidden inline-flex items-center gap-1.5 text-[12px] text-[#D8D5CE] hover:text-white cursor-pointer"
+            className="lg:hidden inline-flex items-center gap-1.5 text-[12px] text-[#D1DBE5] hover:text-white cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
             Выход
@@ -76,7 +76,7 @@ export function AdminShell({ adminSlug, children }: AdminShellProps) {
                 href={item.href}
                 className={`flex items-center gap-2.5 px-3 py-2.5 text-[13px] font-medium rounded-[2px] whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-[#B84A24] text-[#FFFFFF]'
+                    ? 'bg-[#0B6E99] text-[#FFFFFF]'
                     : 'text-[#C8C6BE] hover:bg-[#222429] hover:text-[#FFFFFF]'
                 }`}
               >
@@ -108,7 +108,7 @@ export function AdminShell({ adminSlug, children }: AdminShellProps) {
       </aside>
 
       {/* Light Working Area */}
-      <main className="flex-1 min-w-0 bg-[#F7F6F2]">{children}</main>
+      <main className="flex-1 min-w-0 bg-[#F4F7FA]">{children}</main>
     </div>
   );
 }

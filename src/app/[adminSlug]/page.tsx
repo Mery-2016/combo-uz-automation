@@ -77,7 +77,7 @@ function getStatusBadgeStyle(status: BookingStatus): string {
     case 'CANCELED':
       return 'border-[#B42318] text-[#B42318] bg-[#FFFFFF]';
     default:
-      return 'border-[#16171A] text-[#16171A] bg-[#EFECE6]';
+      return 'border-[#0B0E14] text-[#0B0E14] bg-[#EBF1F6]';
   }
 }
 
@@ -177,12 +177,12 @@ export default function AdminDashboardPage() {
   return (
     <AdminShell adminSlug={params.adminSlug}>
       {/* Top Bar */}
-      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D8D5CE] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#5B5E66]">
+          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
             01 / ОПЕРАЦИОННЫЙ ЦЕНТР
           </div>
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#16171A]">
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#0B0E14]">
             Реестр заявок и выездов
           </h1>
         </div>
@@ -190,7 +190,7 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={loadData}
-            className="h-9 px-3 border border-[#D8D5CE] bg-[#FFFFFF] text-[13px] rounded-[2px] hover:border-[#16171A] inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-3 border border-[#D1DBE5] bg-[#FFFFFF] text-[13px] rounded-[2px] hover:border-[#0B0E14] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
             Обновить
@@ -198,7 +198,7 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setShowNewModal(true)}
-            className="h-9 px-4 bg-[#B84A24] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#16171A] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" strokeWidth={1.5} />
             Новая заявка
@@ -207,37 +207,37 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* 4-cell KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-[#FFFFFF] border-b border-[#D8D5CE]">
-        <div className="p-4 border-b lg:border-b-0 border-r border-[#D8D5CE]">
-          <div className="text-[12px] text-[#5B5E66]">Выезды сегодня</div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-[#FFFFFF] border-b border-[#D1DBE5]">
+        <div className="p-4 border-b lg:border-b-0 border-r border-[#D1DBE5]">
+          <div className="text-[12px] text-[#475569]">Выезды сегодня</div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono-tabular text-[24px] font-semibold text-[#16171A]">
+            <span className="font-mono-tabular text-[24px] font-semibold text-[#0B0E14]">
               {summary?.visitsTodayCount ?? 0}
             </span>
             {summary?.nearestTodaySlot && (
-              <span className="font-mono-tabular text-[12px] text-[#B84A24]">
+              <span className="font-mono-tabular text-[12px] text-[#0B6E99]">
                 ближ. {summary.nearestTodaySlot.replace('-', '–')}
               </span>
             )}
           </div>
         </div>
-        <div className="p-4 border-b lg:border-b-0 lg:border-r border-[#D8D5CE]">
-          <div className="text-[12px] text-[#5B5E66]">Новые заявки</div>
+        <div className="p-4 border-b lg:border-b-0 lg:border-r border-[#D1DBE5]">
+          <div className="text-[12px] text-[#475569]">Новые заявки</div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="font-mono-tabular text-[24px] font-semibold text-[#B4690E]">
               {summary?.newBookingsCount ?? 0}
             </span>
-            <span className="text-[12px] text-[#5B5E66]">требуют подтверждения</span>
+            <span className="text-[12px] text-[#475569]">требуют подтверждения</span>
           </div>
         </div>
-        <div className="p-4 border-r border-[#D8D5CE]">
-          <div className="text-[12px] text-[#5B5E66]">Выручка за месяц</div>
-          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#16171A]">
+        <div className="p-4 border-r border-[#D1DBE5]">
+          <div className="text-[12px] text-[#475569]">Выручка за месяц</div>
+          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#0B0E14]">
             {formatUzs(summary?.totalRevenueUzs ?? 0)}
           </div>
         </div>
         <div className="p-4">
-          <div className="text-[12px] text-[#5B5E66]">Остаток к доплате</div>
+          <div className="text-[12px] text-[#475569]">Остаток к доплате</div>
           <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#1F6E43]">
             {formatUzs(summary?.remainingBalanceUzs ?? 0)}
           </div>
@@ -245,10 +245,10 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="px-6 py-3 bg-[#F7F6F2] border-b border-[#D8D5CE] flex flex-wrap items-center gap-2.5">
+      <div className="px-6 py-3 bg-[#F4F7FA] border-b border-[#D1DBE5] flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[220px]">
           <Search
-            className="w-4 h-4 text-[#5B5E66] absolute left-3 top-1/2 -translate-y-1/2"
+            className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2"
             strokeWidth={1.5}
           />
           <input
@@ -256,13 +256,13 @@ export default function AdminDashboardPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Поиск по ID, имени, телефону или адресу..."
-            className="w-full h-9 pl-9 pr-3 bg-[#FFFFFF] border border-[#D8D5CE] rounded-[2px] text-[13px] focus:outline-none focus:border-[#16171A]"
+            className="w-full h-9 pl-9 pr-3 bg-[#FFFFFF] border border-[#D1DBE5] rounded-[2px] text-[13px] focus:outline-none focus:border-[#0B0E14]"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 px-2.5 bg-[#FFFFFF] border border-[#D8D5CE] rounded-[2px] text-[13px]"
+          className="h-9 px-2.5 bg-[#FFFFFF] border border-[#D1DBE5] rounded-[2px] text-[13px]"
         >
           <option value="ALL">Все статусы</option>
           {BOOKING_STATUSES.map((st) => (
@@ -274,7 +274,7 @@ export default function AdminDashboardPage() {
         <select
           value={districtFilter}
           onChange={(e) => setDistrictFilter(e.target.value)}
-          className="h-9 px-2.5 bg-[#FFFFFF] border border-[#D8D5CE] rounded-[2px] text-[13px]"
+          className="h-9 px-2.5 bg-[#FFFFFF] border border-[#D1DBE5] rounded-[2px] text-[13px]"
         >
           <option value="ALL">Все районы</option>
           {TASHKENT_DISTRICTS.map((d) => (
@@ -287,7 +287,7 @@ export default function AdminDashboardPage() {
           type="date"
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
-          className="h-9 px-2.5 bg-[#FFFFFF] border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+          className="h-9 px-2.5 bg-[#FFFFFF] border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
         />
         {(q || statusFilter !== 'ALL' || districtFilter !== 'ALL' || dateFilter) && (
           <button
@@ -298,7 +298,7 @@ export default function AdminDashboardPage() {
               setDistrictFilter('ALL');
               setDateFilter('');
             }}
-            className="h-9 px-2.5 text-[12px] text-[#5B5E66] hover:text-[#16171A] cursor-pointer"
+            className="h-9 px-2.5 text-[12px] text-[#475569] hover:text-[#0B0E14] cursor-pointer"
           >
             Сбросить
           </button>
@@ -307,10 +307,10 @@ export default function AdminDashboardPage() {
 
       {/* High-Density Bookings Table */}
       <div className="p-6">
-        <div className="bg-[#FFFFFF] border border-[#D8D5CE] overflow-x-auto">
+        <div className="bg-[#FFFFFF] border border-[#D1DBE5] overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[900px]">
             <thead>
-              <tr className="border-b border-[#D8D5CE] bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#5B5E66]">
+              <tr className="border-b border-[#D1DBE5] bg-[#F4F7FA] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#475569]">
                 <th className="px-3.5 py-2.5">ID</th>
                 <th className="px-3.5 py-2.5">Дата / Слот</th>
                 <th className="px-3.5 py-2.5">Клиент и телефон</th>
@@ -321,16 +321,16 @@ export default function AdminDashboardPage() {
                 <th className="px-3.5 py-2.5">Канал</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D8D5CE] text-[13px]">
+            <tbody className="divide-y divide-[#D1DBE5] text-[13px]">
               {loading && rows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-[#5B5E66]">
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#475569]">
                     Загрузка заявок...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-[#5B5E66]">
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#475569]">
                     Заявки по заданным фильтрам не найдены.
                   </td>
                 </tr>
@@ -342,41 +342,41 @@ export default function AdminDashboardPage() {
                     <tr
                       key={row.booking.id}
                       onClick={() => setSelectedId(row.booking.id)}
-                      className="h-[44px] hover:bg-[#EFECE6]/70 cursor-pointer transition-colors"
+                      className="h-[44px] hover:bg-[#EBF1F6]/70 cursor-pointer transition-colors"
                     >
-                      <td className="px-3.5 py-2 font-mono-tabular font-medium text-[#16171A]">
+                      <td className="px-3.5 py-2 font-mono-tabular font-medium text-[#0B0E14]">
                         #{row.booking.id}
                       </td>
                       <td className="px-3.5 py-2 font-mono-tabular whitespace-nowrap">
                         <span>{formatDateDots(row.booking.visitDate)}</span>
-                        <span className="text-[#5B5E66] ml-1.5">
+                        <span className="text-[#475569] ml-1.5">
                           {row.booking.timeSlot.replace('-', '–')}
                         </span>
                       </td>
                       <td className="px-3.5 py-2">
-                        <div className="font-medium text-[#16171A] leading-tight">
+                        <div className="font-medium text-[#0B0E14] leading-tight">
                           {row.client.fullName}
                         </div>
-                        <div className="font-mono-tabular text-[12px] text-[#5B5E66]">
+                        <div className="font-mono-tabular text-[12px] text-[#475569]">
                           {formatPhoneDisplay(row.client.phone)}
                         </div>
                       </td>
                       <td className="px-3.5 py-2 max-w-[240px]">
-                        <div className="text-[#16171A] truncate">
+                        <div className="text-[#0B0E14] truncate">
                           {DISTRICT_LABELS[row.booking.district as keyof typeof DISTRICT_LABELS]
                             ?.ru || row.booking.district}
                         </div>
-                        <div className="text-[12px] text-[#5B5E66] truncate">
+                        <div className="text-[12px] text-[#475569] truncate">
                           {row.booking.address}
                         </div>
                       </td>
                       <td className="px-3.5 py-2 text-[12px] whitespace-nowrap">
                         {row.specialist ? (
-                          <span className="font-medium text-[#16171A]">
+                          <span className="font-medium text-[#0B0E14]">
                             {row.specialist.fullName}
                           </span>
                         ) : (
-                          <span className="text-[#5B5E66]">Не назначен</span>
+                          <span className="text-[#475569]">Не назначен</span>
                         )}
                       </td>
                       <td className="px-3.5 py-2">
@@ -389,7 +389,7 @@ export default function AdminDashboardPage() {
                         </span>
                       </td>
                       <td className="px-3.5 py-2 text-right font-mono-tabular whitespace-nowrap">
-                        <div className="text-[#16171A]">
+                        <div className="text-[#0B0E14]">
                           {total > 0 ? formatUzs(total) : '—'}
                         </div>
                         {prepay > 0 && (
@@ -399,7 +399,7 @@ export default function AdminDashboardPage() {
                         )}
                       </td>
                       <td className="px-3.5 py-2 whitespace-nowrap">
-                        <div className="text-[12px] text-[#16171A]">
+                        <div className="text-[12px] text-[#0B0E14]">
                           {SOURCE_LABELS[row.booking.source].ru}
                         </div>
                         {!row.client.telegramId && (
@@ -430,14 +430,14 @@ export default function AdminDashboardPage() {
 
       {/* Manual Booking Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#16171A]/40 p-4">
-          <div className="w-full max-w-[480px] bg-[#FFFFFF] border border-[#D8D5CE]">
-            <div className="px-5 py-3.5 border-b border-[#D8D5CE] flex items-center justify-between bg-[#F7F6F2]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0E14]/40 p-4">
+          <div className="w-full max-w-[480px] bg-[#FFFFFF] border border-[#D1DBE5]">
+            <div className="px-5 py-3.5 border-b border-[#D1DBE5] flex items-center justify-between bg-[#F4F7FA]">
               <h2 className="text-[15px] font-semibold">Ручное создание заявки</h2>
               <button
                 type="button"
                 onClick={() => setShowNewModal(false)}
-                className="p-1 hover:text-[#B84A24] cursor-pointer"
+                className="p-1 hover:text-[#0B6E99] cursor-pointer"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
@@ -450,43 +450,43 @@ export default function AdminDashboardPage() {
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Имя клиента</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Имя клиента</label>
                   <input
                     required
                     type="text"
                     value={newForm.fullName}
                     onChange={(e) => setNewForm({ ...newForm, fullName: e.target.value })}
-                    className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px]"
+                    className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Телефон (+998)</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Телефон (+998)</label>
                   <input
                     required
                     type="text"
                     value={newForm.phone}
                     onChange={(e) => setNewForm({ ...newForm, phone: e.target.value })}
-                    className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                    className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Дата выезда</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Дата выезда</label>
                   <input
                     required
                     type="date"
                     value={newForm.visitDate}
                     onChange={(e) => setNewForm({ ...newForm, visitDate: e.target.value })}
-                    className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                    className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Слот</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Слот</label>
                   <select
                     value={newForm.timeSlot}
                     onChange={(e) => setNewForm({ ...newForm, timeSlot: e.target.value })}
-                    className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px] bg-[#FFFFFF]"
+                    className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px] bg-[#FFFFFF]"
                   >
                     <option value="09:00-11:00">09:00–11:00</option>
                     <option value="11:00-13:00">11:00–13:00</option>
@@ -498,7 +498,7 @@ export default function AdminDashboardPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Район</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Район</label>
                   <select
                     value={newForm.district}
                     onChange={(e) =>
@@ -507,7 +507,7 @@ export default function AdminDashboardPage() {
                         district: e.target.value as (typeof TASHKENT_DISTRICTS)[number],
                       })
                     }
-                    className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF]"
+                    className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF]"
                   >
                     {TASHKENT_DISTRICTS.map((d) => (
                       <option key={d} value={d}>
@@ -517,13 +517,13 @@ export default function AdminDashboardPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Язык клиента</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Язык клиента</label>
                   <select
                     value={newForm.language}
                     onChange={(e) =>
                       setNewForm({ ...newForm, language: e.target.value as ClientLanguage })
                     }
-                    className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF]"
+                    className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF]"
                   >
                     <option value="ru">Русский (RU)</option>
                     <option value="uz">O&apos;zbekcha (UZ)</option>
@@ -531,24 +531,24 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] text-[#5B5E66] mb-1">Адрес</label>
+                <label className="block text-[11px] text-[#475569] mb-1">Адрес</label>
                 <input
                   required
                   type="text"
                   value={newForm.address}
                   onChange={(e) => setNewForm({ ...newForm, address: e.target.value })}
-                  className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px]"
+                  className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Система</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Система</label>
                   <select
                     value={newForm.productInterest}
                     onChange={(e) =>
                       setNewForm({ ...newForm, productInterest: e.target.value as ProductInterest })
                     }
-                    className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF]"
+                    className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF]"
                   >
                     {PRODUCT_INTERESTS.map((p) => (
                       <option key={p} value={p}>
@@ -558,7 +558,7 @@ export default function AdminDashboardPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Специалист</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Специалист</label>
                   <select
                     value={newForm.specialistId}
                     onChange={(e) =>
@@ -567,7 +567,7 @@ export default function AdminDashboardPage() {
                         specialistId: e.target.value ? Number(e.target.value) : '',
                       })
                     }
-                    className="w-full h-9 px-2 border border-[#D8D5CE] rounded-[2px] text-[13px] bg-[#FFFFFF]"
+                    className="w-full h-9 px-2 border border-[#D1DBE5] rounded-[2px] text-[13px] bg-[#FFFFFF]"
                   >
                     <option value="">Любой свободный</option>
                     {specialistsList.map((s) => (
@@ -582,14 +582,14 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}
-                  className="h-9 px-4 border border-[#D8D5CE] text-[13px] rounded-[2px] cursor-pointer"
+                  className="h-9 px-4 border border-[#D1DBE5] text-[13px] rounded-[2px] cursor-pointer"
                 >
                   Отмена
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="h-9 px-5 bg-[#16171A] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#B84A24] cursor-pointer"
+                  className="h-9 px-5 bg-[#0B0E14] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B6E99] cursor-pointer"
                 >
                   {creating ? 'Создание...' : 'Создать заявку'}
                 </button>

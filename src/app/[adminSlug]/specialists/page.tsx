@@ -96,9 +96,9 @@ export default function AdminSpecialistsPage() {
 
   return (
     <AdminShell adminSlug={params.adminSlug}>
-      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D8D5CE] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#5B5E66]">
+          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
             05 / КОМАНДА ЗАМЕРЩИКОВ И МАСТЕРОВ
           </div>
           <h1 className="text-[20px] font-semibold tracking-[-0.02em]">
@@ -108,7 +108,7 @@ export default function AdminSpecialistsPage() {
         <button
           type="button"
           onClick={() => setShowModal(true)}
-          className="h-9 px-4 bg-[#B84A24] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#16171A] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+          className="h-9 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" strokeWidth={1.5} />
           Добавить специалиста
@@ -117,7 +117,7 @@ export default function AdminSpecialistsPage() {
 
       <div className="p-6">
         {loading && items.length === 0 ? (
-          <div className="p-6 bg-[#FFFFFF] border border-[#D8D5CE] text-[13px] text-[#5B5E66]">
+          <div className="p-6 bg-[#FFFFFF] border border-[#D1DBE5] text-[13px] text-[#475569]">
             Загрузка специалистов...
           </div>
         ) : (
@@ -125,13 +125,13 @@ export default function AdminSpecialistsPage() {
             {items.map((spec) => (
               <div
                 key={spec.id}
-                className="bg-[#FFFFFF] border border-[#D8D5CE] p-5 flex flex-col justify-between gap-4"
+                className="bg-[#FFFFFF] border border-[#D1DBE5] p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <UserCheck className="w-4 h-4 text-[#B84A24]" strokeWidth={1.5} />
-                      <h2 className="text-[16px] font-semibold text-[#16171A]">
+                      <UserCheck className="w-4 h-4 text-[#0B6E99]" strokeWidth={1.5} />
+                      <h2 className="text-[16px] font-semibold text-[#0B0E14]">
                         {spec.fullName}
                       </h2>
                     </div>
@@ -140,37 +140,37 @@ export default function AdminSpecialistsPage() {
                       onClick={() => toggleActive(spec)}
                       className={`px-2 py-0.5 font-mono-tabular text-[11px] border rounded-[2px] cursor-pointer ${
                         spec.isActive
-                          ? 'bg-[#16171A] text-[#FFFFFF] border-[#16171A]'
-                          : 'bg-[#EFECE6] text-[#5B5E66] border-[#D8D5CE]'
+                          ? 'bg-[#0B0E14] text-[#FFFFFF] border-[#0B0E14]'
+                          : 'bg-[#EBF1F6] text-[#475569] border-[#D1DBE5]'
                       }`}
                     >
                       {spec.isActive ? 'АКТИВЕН' : 'СКРЫТ'}
                     </button>
                   </div>
 
-                  <div className="text-[13px] font-medium text-[#5B5E66]">
+                  <div className="text-[13px] font-medium text-[#475569]">
                     {spec.roleTitleRu} / {spec.roleTitleUz}
                   </div>
 
                   {spec.bioRu && (
-                    <p className="text-[13px] text-[#5B5E66] leading-relaxed">{spec.bioRu}</p>
+                    <p className="text-[13px] text-[#475569] leading-relaxed">{spec.bioRu}</p>
                   )}
 
-                  <div className="grid grid-cols-2 border border-[#D8D5CE] bg-[#F7F6F2] text-[12px]">
-                    <div className="p-2 border-r border-[#D8D5CE]">
-                      <div className="text-[#5B5E66] text-[11px]">Опыт</div>
+                  <div className="grid grid-cols-2 border border-[#D1DBE5] bg-[#F4F7FA] text-[12px]">
+                    <div className="p-2 border-r border-[#D1DBE5]">
+                      <div className="text-[#475569] text-[11px]">Опыт</div>
                       <div className="font-mono-tabular font-semibold">
                         {spec.experienceYears} лет
                       </div>
                     </div>
                     <div className="p-2">
-                      <div className="text-[#5B5E66] text-[11px]">Назначено заявок</div>
+                      <div className="text-[#475569] text-[11px]">Назначено заявок</div>
                       <div className="font-mono-tabular font-semibold">{spec.bookingsCount}</div>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#D8D5CE] flex items-center justify-between text-[12px] text-[#5B5E66]">
+                <div className="pt-2 border-t border-[#D1DBE5] flex items-center justify-between text-[12px] text-[#475569]">
                   <span className="truncate">Районы: {spec.districts}</span>
                   {spec.phone && <span className="font-mono-tabular">{spec.phone}</span>}
                 </div>
@@ -181,97 +181,97 @@ export default function AdminSpecialistsPage() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#16171A]/40 p-4">
-          <div className="w-full max-w-[480px] bg-[#FFFFFF] border border-[#D8D5CE]">
-            <div className="px-5 py-3.5 border-b border-[#D8D5CE] flex items-center justify-between bg-[#F7F6F2]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0E14]/40 p-4">
+          <div className="w-full max-w-[480px] bg-[#FFFFFF] border border-[#D1DBE5]">
+            <div className="px-5 py-3.5 border-b border-[#D1DBE5] flex items-center justify-between bg-[#F4F7FA]">
               <h2 className="text-[15px] font-semibold">Новый специалист</h2>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1 hover:text-[#B84A24] cursor-pointer"
+                className="p-1 hover:text-[#0B6E99] cursor-pointer"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
             <form onSubmit={handleCreate} className="p-5 space-y-3">
               <div>
-                <label className="block text-[11px] text-[#5B5E66] mb-1">Имя и фамилия</label>
+                <label className="block text-[11px] text-[#475569] mb-1">Имя и фамилия</label>
                 <input
                   required
                   type="text"
                   value={form.fullName}
                   onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                   placeholder="Азизбек Турсунов"
-                  className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px]"
+                  className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Должность (RU)</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Должность (RU)</label>
                   <input
                     required
                     type="text"
                     value={form.roleTitleRu}
                     onChange={(e) => setForm({ ...form, roleTitleRu: e.target.value })}
                     placeholder="Инженер-замерщик"
-                    className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px]"
+                    className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Должность (UZ)</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Должность (UZ)</label>
                   <input
                     required
                     type="text"
                     value={form.roleTitleUz}
                     onChange={(e) => setForm({ ...form, roleTitleUz: e.target.value })}
                     placeholder="Muhandis-o'lchovchi"
-                    className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px]"
+                    className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px]"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Опыт (лет)</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Опыт (лет)</label>
                   <input
                     type="number"
                     min={0}
                     max={40}
                     value={form.experienceYears}
                     onChange={(e) => setForm({ ...form, experienceYears: Number(e.target.value) })}
-                    className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                    className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#5B5E66] mb-1">Телефон</label>
+                  <label className="block text-[11px] text-[#475569] mb-1">Телефон</label>
                   <input
                     type="text"
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    className="w-full h-9 px-2.5 border border-[#D8D5CE] rounded-[2px] font-mono-tabular text-[13px]"
+                    className="w-full h-9 px-2.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[13px]"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] text-[#5B5E66] mb-1">Описание (RU)</label>
+                <label className="block text-[11px] text-[#475569] mb-1">Описание (RU)</label>
                 <textarea
                   rows={2}
                   value={form.bioRu}
                   onChange={(e) => setForm({ ...form, bioRu: e.target.value })}
-                  className="w-full p-2.5 border border-[#D8D5CE] rounded-[2px] text-[13px]"
+                  className="w-full p-2.5 border border-[#D1DBE5] rounded-[2px] text-[13px]"
                 />
               </div>
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="h-9 px-4 border border-[#D8D5CE] text-[13px] rounded-[2px] cursor-pointer"
+                  className="h-9 px-4 border border-[#D1DBE5] text-[13px] rounded-[2px] cursor-pointer"
                 >
                   Отмена
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="h-9 px-5 bg-[#16171A] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#B84A24] cursor-pointer"
+                  className="h-9 px-5 bg-[#0B0E14] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B6E99] cursor-pointer"
                 >
                   {saving ? 'Сохранение...' : 'Добавить'}
                 </button>

@@ -306,7 +306,7 @@ export function LandingClient({
                 onClick={() => switchLanguage('ru')}
                 className={`px-2.5 h-8 font-mono-tabular text-[12px] font-medium cursor-pointer border-b-2 tab-underline-transition ${
                   lang === 'ru'
-                    ? 'border-[var(--accent-brand)] text-[var(--text-primary)]'
+                    ? 'border-[var(--accent-logo)] text-[var(--text-primary)]'
                     : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -318,7 +318,7 @@ export function LandingClient({
                 onClick={() => switchLanguage('uz')}
                 className={`px-2.5 h-8 font-mono-tabular text-[12px] font-medium cursor-pointer border-b-2 tab-underline-transition ${
                   lang === 'uz'
-                    ? 'border-[var(--accent-brand)] text-[var(--text-primary)]'
+                    ? 'border-[var(--accent-logo)] text-[var(--text-primary)]'
                     : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -359,7 +359,7 @@ export function LandingClient({
 
               {/* Live DB nearest slot indicator */}
               <div className="inline-flex items-center gap-2.5 px-3.5 py-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[2px]">
-                <span className="w-2 h-2 bg-[var(--accent-brand)] inline-block" />
+                <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
                 <span className="text-[13px] text-[var(--text-secondary)]">
                   {t.hero.nearestPrefix}
                 </span>
@@ -1143,14 +1143,14 @@ export function LandingClient({
               </div>
               <a
                 href={`tel:${storeInfo.phone.replace(/\s+/g, '')}`}
-                className="block font-mono-tabular text-[15px] font-semibold text-[#FFFFFF] hover:text-[#D65C33]"
+                className="block font-mono-tabular text-[15px] font-semibold text-[#FFFFFF] hover:text-[#2CE3F6]"
               >
                 {storeInfo.phone}
               </a>
               {storeInfo.phone2 && (
                 <a
                   href={`tel:${storeInfo.phone2.replace(/\s+/g, '')}`}
-                  className="block font-mono-tabular text-[14px] text-[#D8D5CE] hover:text-[#D65C33]"
+                  className="block font-mono-tabular text-[14px] text-[#D1DBE5] hover:text-[#2CE3F6]"
                 >
                   {storeInfo.phone2}
                 </a>
@@ -1159,7 +1159,7 @@ export function LandingClient({
                 href={botUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[13px] text-[#D8D5CE] hover:text-[#D65C33]"
+                className="inline-flex items-center gap-1.5 text-[13px] text-[#D1DBE5] hover:text-[#2CE3F6]"
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
                 @{botUsername}
