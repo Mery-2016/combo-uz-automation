@@ -66,48 +66,48 @@ async function main() {
   }
   console.log('[seed] Ensured default slot_rules (Mon-Sat active, Sun inactive)');
 
-  // Seed default specialists if empty
+  // Seed default specialists if empty (strictly the 3 company specialists)
   const [{ value: specCount }] = await db.select({ value: count() }).from(specialists);
   if (Number(specCount) === 0) {
     await db.insert(specialists).values([
       {
-        fullName: 'Рустам Каримов',
-        roleTitleRu: 'Старший инженер-замерщик',
-        roleTitleUz: 'Katta muhandis-o‘lchovchi',
-        specialty: 'combo,roller',
-        districts: 'Mirzo Ulugbek,Yunusabad,Yashnobod,Mirabad',
-        experienceYears: 7,
-        phone: '+998901112233',
-        bioRu: 'Специализируется на системах Комбо (День-Ночь) и Blackout с боковыми направляющими. Точный расчет допусков под скрытые ниши.',
-        bioUz: 'Kombo (Kun-Tun) va yon yo‘naltiruvchili Blackout tizimlari bo‘yicha mutaxassis. Yashirin nishalar uchun aniq hisob-kitob.',
-        isActive: true,
-      },
-      {
-        fullName: 'Тимур Абдуллаев',
-        roleTitleRu: 'Мастер по сложным проемам и Плиссе',
-        roleTitleUz: 'Murakkab romlar va Plisse ustasi',
-        specialty: 'plisse,horizontal,combo',
-        districts: 'Yakkasaray,Chilonzor,Mirabad,Shayxontohur',
-        experienceYears: 5,
-        phone: '+998902223344',
-        bioRu: 'Эксперт по монтажу на каждую створку, откидным рамам, арочным и панорамным окнам с фиксацией леской.',
-        bioUz: 'Har bir tabaqaga alohida, ochiladigan romlar, arka va panoramali oynalarga o‘rnatish bo‘yicha mutaxassis.',
-        isActive: true,
-      },
-      {
-        fullName: 'Жасур Рахимов',
-        roleTitleRu: 'Инженер универсального монтажа',
-        roleTitleUz: 'Universal o‘rnatish muhandisi',
+        fullName: 'Максудов Баходир',
+        roleTitleRu: 'Специалист по замеру и монтажу',
+        roleTitleUz: 'O‘lchov va o‘rnatish mutaxassisi',
         specialty: 'all',
         districts: 'ALL',
-        experienceYears: 4,
-        phone: '+998903334455',
-        bioRu: 'Выезжает по всем районам Ташкента со всеми 5 каталогами систем: Комбо, Blackout, Плиссе, горизонтальные и вертикальные жалюзи.',
-        bioUz: 'Toshkentning barcha tumanlariga 5 turdagi tizim kataloglari bilan chiqadi: Kombo, Blackout, Plisse, gorizontal va vertikal jalyuzi.',
+        experienceYears: 5,
+        phone: null,
+        bioRu: 'Выезд на замер и профессиональный монтаж всех систем жалюзи и рулонных штор по Ташкенту.',
+        bioUz: 'Toshkent bo‘ylab barcha turdagi jalyuzi va rulonli pardalarni o‘lchash va o‘rnatish.',
+        isActive: true,
+      },
+      {
+        fullName: 'Акмаль',
+        roleTitleRu: 'Специалист по замеру и монтажу',
+        roleTitleUz: 'O‘lchov va o‘rnatish mutaxassisi',
+        specialty: 'all',
+        districts: 'ALL',
+        experienceYears: 5,
+        phone: null,
+        bioRu: 'Выезд на замер и профессиональный монтаж всех систем жалюзи и рулонных штор по Ташкенту.',
+        bioUz: 'Toshkent bo‘ylab barcha turdagi jalyuzi va rulonli pardalarni o‘lchash va o‘rnatish.',
+        isActive: true,
+      },
+      {
+        fullName: 'Илхом',
+        roleTitleRu: 'Специалист по замеру и монтажу',
+        roleTitleUz: 'O‘lchov va o‘rnatish mutaxassisi',
+        specialty: 'all',
+        districts: 'ALL',
+        experienceYears: 5,
+        phone: null,
+        bioRu: 'Выезд на замер и профессиональный монтаж всех систем жалюзи и рулонных штор по Ташкенту.',
+        bioUz: 'Toshkent bo‘ylab barcha turdagi jalyuzi va rulonli pardalarni o‘lchash va o‘rnatish.',
         isActive: true,
       },
     ]);
-    console.log('[seed] Inserted 3 default specialists');
+    console.log('[seed] Inserted 3 specialists');
     // Ensure active rules allow parallel specialist bookings
     await db
       .update(slotRules)

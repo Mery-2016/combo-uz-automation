@@ -286,8 +286,20 @@ export async function processAssistantTurn(params: {
       draft.specialistName = null;
     } else {
       for (const s of activeSpecs) {
-        const parts = s.fullName.toLowerCase().split(/\s+/);
-        if (parts.some((p) => p.length >= 3 && lower.includes(p))) {
+        const nameLower = s.fullName.toLowerCase();
+        const parts = nameLower.split(/\s+/).map((p) => p.replace(/[ьй]$/, ''));
+        const latinAliases =
+          nameLower.includes('баходир') || nameLower.includes('максудов')
+            ? ['bahodir', 'baxodir', 'maksudov', 'maqsudov']
+            : nameLower.includes('акмаль')
+              ? ['akmal']
+              : nameLower.includes('илхом')
+                ? ['ilhom', 'ilxom']
+                : [];
+        if (
+          parts.some((p) => p.length >= 3 && lower.includes(p)) ||
+          latinAliases.some((a) => lower.includes(a))
+        ) {
           draft.specialistId = s.id;
           draft.specialistName = s.fullName;
           break;
@@ -351,7 +363,7 @@ export async function processAssistantTurn(params: {
     const reply =
       lang === 'uz'
         ? 'Assalomu alaykum! Men COMBO.UZ yordamchisiman. Sizga aniq bir mutaxassisni tanlashda va o‘lchovga yozilishda yordam beraman.\n\nQaysi mutaxassisga yozilishni xohlaysiz? (yoki tizim / tuman nomini yozing)'
-        : 'Здравствуйте! Я ассистент записи COMBO.UZ. Помогу подобрать специалиста и сразу забронировать удобное время замера.\n\nВыберите конкретного мастера или вариант «Любой свободный» (можно также написать запрос свободным текстом, например: «Комбо в Мирзо-Улугбекский район к Рустаму на завтра»):';
+        : 'Здравствуйте! Я ассистент записи COMBO.UZ. Помогу подобрать специалиста и сразу забронировать удобное время замера.\n\nВыберите конкретного мастера или вариант «Любой свободный» (можно также написать запрос свободным текстом, например: «Комбо в Мирзо-Улугбекский район к Баходиру на завтра»):';
 
     return {
       reply: priceHint + reply,
