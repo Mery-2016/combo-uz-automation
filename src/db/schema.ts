@@ -26,8 +26,13 @@ export type BookingSource = (typeof BOOKING_SOURCES)[number];
 
 export const PRODUCT_INTERESTS = [
   'combo',
+  'tulle',
   'roller',
   'plisse',
+  'double',
+  'photoprint',
+  'cassette',
+  'mini',
   'horizontal',
   'vertical',
   'consultation',

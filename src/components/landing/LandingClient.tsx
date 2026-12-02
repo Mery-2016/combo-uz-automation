@@ -29,6 +29,7 @@ import { LANDING_COPY } from '@/lib/landing-i18n';
 import type { DaySlotsResult } from '@/lib/slots';
 import { BookingAssistant } from './BookingAssistant';
 import { MountSchematicSvg } from './MountSchematics';
+import { PriceListPanel } from './PriceListPanel';
 
 export interface PublicSpecialistItem {
   id: number;
@@ -469,8 +470,9 @@ export function LandingClient({
                         SYS // {sys.index}
                       </span>
                       <span className="font-mono-tabular text-[12px] font-semibold text-[var(--text-primary)]">
-                        {t.catalog.fromPrefix}
-                        {formatUzs(sys.pricePerSqmUzs).replace(' UZS', '')} {t.catalog.priceSuffix}
+                        {sys.priceLabel
+                          ? sys.priceLabel[lang]
+                          : `${t.catalog.fromPrefix}${formatUzs(sys.pricePerSqmUzs).replace(' UZS', '')} ${t.catalog.priceSuffix}`}
                       </span>
                     </div>
 
@@ -550,11 +552,11 @@ export function LandingClient({
               );
             })}
 
-            {/* Engineering Consultation 6th grid cell */}
+            {/* Engineering Consultation 11th grid cell */}
             <div className="border-b border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-6 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="font-mono-tabular text-[12px] text-[var(--text-secondary)]">
-                  SYS // 06
+                  SYS // 11
                 </div>
                 <SlidersHorizontal
                   className="w-6 h-6 text-[var(--text-primary)]"
@@ -563,8 +565,8 @@ export function LandingClient({
                 <h3 className="text-[18px] font-semibold">{t.booking.consultationOption}</h3>
                 <p className="text-[14px] text-[var(--text-secondary)]">
                   {lang === 'uz'
-                    ? "Qaysi tizim derazangizga mos kelishini bilmasangiz, muhandis barcha 5 turdagi namunalarni olib keladi."
-                    : 'Не уверены, какая система подойдет под ваши створки и откосы? Мастер привезет образцы всех 5 систем на месте.'}
+                    ? "Qaysi tizim derazangizga mos kelishini bilmasangiz, muhandis barcha turlardagi namunalarni olib keladi."
+                    : 'Не уверены, какая система подойдет под ваши створки и откосы? Мастер привезет образцы всех систем на месте.'}
                 </p>
               </div>
               <button
@@ -575,7 +577,34 @@ export function LandingClient({
                 {t.catalog.selectBtn}
               </button>
             </div>
+
+            {/* Designer & Assistant 12th grid cell */}
+            <div className="border-b border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)]">
+                  SYS // 12
+                </div>
+                <Bot className="w-6 h-6 text-[var(--accent-brand)]" strokeWidth={1.5} />
+                <h3 className="text-[18px] font-semibold">
+                  {lang === 'uz' ? 'Assistent bilan tanlash' : 'Подбор через ассистента'}
+                </h3>
+                <p className="text-[14px] text-[var(--text-secondary)]">
+                  {lang === 'uz'
+                    ? 'Tuman, tizim va mutaxassisni yozishma orqali tanlang — bir daqiqada bo‘sh vaqtni band qilamiz.'
+                    : 'Напишите нужную систему и район — ассистент подскажет ориентир цены по прайсу и подберет специалиста.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssistantOpen(true)}
+                className="mt-6 w-full h-10 border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] hover:border-[var(--accent-brand)] transition-colors cursor-pointer"
+              >
+                {lang === 'uz' ? 'Assistentni ochish' : 'Открыть ассистента'}
+              </button>
+            </div>
           </div>
+
+          <PriceListPanel lang={lang} />
         </div>
       </section>
 

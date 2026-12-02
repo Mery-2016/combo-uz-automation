@@ -81,9 +81,14 @@ export interface AssistantAction {
 }
 
 const PRODUCT_KEYWORDS: Array<{ id: ProductInterest; terms: string[] }> = [
+  { id: 'tulle', terms: ['тюл', 'tyul', 'тюлев'] },
+  { id: 'double', terms: ['дабл', 'double', 'dabl', 'двойн'] },
+  { id: 'photoprint', terms: ['фото', 'photo', 'foto', 'печать', 'нанесен', 'fotoparda'] },
+  { id: 'cassette', terms: ['кассет', 'kasset', 'короб'] },
+  { id: 'mini', terms: ['мини', 'mini'] },
   { id: 'combo', terms: ['комбо', 'день-ночь', 'день ночь', 'kombo', 'kun-tun', 'kun tun', 'зебра'] },
-  { id: 'roller', terms: ['рулон', 'блэкаут', 'blackout', 'rulon', 'ролл'] },
-  { id: 'plisse', terms: ['плиссе', 'plisse', 'гофре'] },
+  { id: 'roller', terms: ['ролла', 'ролло', 'rollo', 'rolla', 'рулон', 'блэкаут', 'blackout', 'rulon'] },
+  { id: 'plisse', terms: ['плиссе', 'plisse', 'гофре', 'honeycomb', 'хани'] },
   { id: 'horizontal', terms: ['горизонт', 'алюмин', 'дерев', 'gorizontal'] },
   { id: 'vertical', terms: ['вертикал', 'vertikal', 'офис'] },
   { id: 'consultation', terms: ['консульт', 'не знаю', 'подскаж', 'maslahat'] },
@@ -259,8 +264,22 @@ export async function processAssistantTurn(params: {
   }
 
   // 2. Parse free-text message entities (NLU)
+  let priceHint = '';
   if (text) {
     const lower = text.toLowerCase();
+
+    if (
+      lower.includes('цена') ||
+      lower.includes('сколько') ||
+      lower.includes('прайс') ||
+      lower.includes('narx') ||
+      lower.includes('qancha')
+    ) {
+      priceHint =
+        lang === 'uz'
+          ? 'Prais (01.10.2025): Kombo 100 000 UZS dan, Rollo 130 000 UZS dan, Tyul 230 000 UZS dan, Plisse 100 000 UZS dan (0,5 m² gacha), Double 250 000 UZS dan, Kassetali 220 000 UZS dan, Mini 130 000 UZS dan. Yakuniy hisob o‘lchovda aniqlanadi.\n\n'
+          : 'Прайс-лист (ориентиры от 01.10.2025): Комбо от 100 000 UZS, Ролло от 130 000 UZS, Тюлевые от 230 000 UZS, Плиссе от 100 000 UZS (до 0,5 м²), Double от 250 000 UZS, Кассетные от 220 000 UZS, Мини от 130 000 UZS. Точный расчет уточняется на замере.\n\n';
+    }
 
     if (lower.includes('любой') || lower.includes('без разницы') || lower.includes('istalgan')) {
       draft.specialistId = null;
@@ -335,7 +354,7 @@ export async function processAssistantTurn(params: {
         : 'Здравствуйте! Я ассистент записи COMBO.UZ. Помогу подобрать специалиста и сразу забронировать удобное время замера.\n\nВыберите конкретного мастера или вариант «Любой свободный» (можно также написать запрос свободным текстом, например: «Комбо в Мирзо-Улугбекский район к Рустаму на завтра»):';
 
     return {
-      reply,
+      reply: priceHint + reply,
       draft,
       expecting: 'specialist',
       options: specOptions,
