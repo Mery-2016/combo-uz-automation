@@ -1,0 +1,164 @@
+'use client';
+
+import { AlertTriangle, Check, Search } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { AdminShell } from '@/components/admin/AdminShell';
+import {
+  DISTRICT_LABELS,
+  formatDateDots,
+  formatPhoneDisplay,
+  formatUzs,
+} from '@/lib/constants';
+
+interface ClientRow {
+  id: string;
+  fullName: string;
+  phone: string;
+  telegramId: number | null;
+  telegramUsername: string | null;
+  language: 'ru' | 'uz';
+  defaultDistrict: string | null;
+  defaultAddress: string | null;
+  stats: {
+    bookingsCount: number;
+    totalSpentUzs: number;
+    lastVisitDate: string | null;
+  };
+}
+
+export default function AdminClientsPage() {
+  const params = useParams<{ adminSlug: string }>();
+  const [items, setItems] = useState<ClientRow[]>([]);
+  const [q, setQ] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const loadClients = useCallback(async () => {
+    setLoading(true);
+    try {
+      const sp = new URLSearchParams();
+      if (q.trim()) sp.set('q', q.trim());
+      const res = await fetch(`/api/admin/clients?${sp.toString()}`);
+      if (res.ok) {
+        const data = (await res.json()) as { items: ClientRow[] };
+        setItems(data.items);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [q]);
+
+  useEffect(() => {
+    loadClients();
+  }, [loadClients]);
+
+  return (
+    <AdminShell adminSlug={params.adminSlug}>
+      <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D8D5CE] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#5B5E66]">
+            03 / ЕДИНАЯ CRM-БАЗА
+          </div>
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">
+            База клиентов ({items.length})
+          </h1>
+        </div>
+        <div className="relative w-full sm:w-[320px]">
+          <Search
+            className="w-4 h-4 text-[#5B5E66] absolute left-3 top-1/2 -translate-y-1/2"
+            strokeWidth={1.5}
+          />
+          <input
+            type="text"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Имя, телефон или адрес..."
+            className="w-full h-9 pl-9 pr-3 bg-[#FFFFFF] border border-[#D8D5CE] rounded-[2px] text-[13px] focus:outline-none focus:border-[#16171A]"
+          />
+        </div>
+      </div>
+
+      <div className="p-6">
+        <div className="bg-[#FFFFFF] border border-[#D8D5CE] overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[820px]">
+            <thead>
+              <tr className="border-b border-[#D8D5CE] bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#5B5E66]">
+                <th className="px-4 py-2.5">Клиент</th>
+                <th className="px-4 py-2.5">Телефон</th>
+                <th className="px-4 py-2.5">Язык</th>
+                <th className="px-4 py-2.5">Район / Адрес</th>
+                <th className="px-4 py-2.5">Telegram</th>
+                <th className="px-4 py-2.5 text-right">Заявок</th>
+                <th className="px-4 py-2.5 text-right">Оборот (UZS)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#D8D5CE] text-[13px]">
+              {loading && items.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#5B5E66]">
+                    Загрузка клиентов...
+                  </td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#5B5E66]">
+                    Клиенты не найдены.
+                  </td>
+                </tr>
+              ) : (
+                items.map((c) => (
+                  <tr key={c.id} className="h-[44px] hover:bg-[#EFECE6]/50">
+                    <td className="px-4 py-2 font-medium text-[#16171A]">{c.fullName}</td>
+                    <td className="px-4 py-2 font-mono-tabular">
+                      <a href={`tel:${c.phone}`} className="hover:text-[#B84A24]">
+                        {formatPhoneDisplay(c.phone)}
+                      </a>
+                    </td>
+                    <td className="px-4 py-2 font-mono-tabular uppercase text-[12px]">
+                      {c.language}
+                    </td>
+                    <td className="px-4 py-2 max-w-[260px]">
+                      <div className="truncate text-[#16171A]">
+                        {c.defaultDistrict
+                          ? DISTRICT_LABELS[c.defaultDistrict as keyof typeof DISTRICT_LABELS]?.ru ||
+                            c.defaultDistrict
+                          : '—'}
+                      </div>
+                      <div className="truncate text-[12px] text-[#5B5E66]">
+                        {c.defaultAddress || ''}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2">
+                      {c.telegramId ? (
+                        <span className="inline-flex items-center gap-1 text-[12px] text-[#1F6E43]">
+                          <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          {c.telegramUsername ? `@${c.telegramUsername}` : 'Подключен'}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[12px] text-[#B4690E]">
+                          <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          Нет Telegram
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono-tabular">
+                      <div>{c.stats.bookingsCount}</div>
+                      {c.stats.lastVisitDate && (
+                        <div className="text-[11px] text-[#5B5E66]">
+                          посл. {formatDateDots(c.stats.lastVisitDate)}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono-tabular font-medium">
+                      {formatUzs(c.stats.totalSpentUzs)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </AdminShell>
+  );
+}
