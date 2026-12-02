@@ -31,14 +31,6 @@ import { BookingAssistant } from './BookingAssistant';
 import { MountSchematicSvg } from './MountSchematics';
 import { PriceListPanel } from './PriceListPanel';
 
-export interface PublicSpecialistItem {
-  id: number;
-  fullName: string;
-  roleTitleRu: string;
-  roleTitleUz: string;
-  experienceYears: number;
-}
-
 export interface StoreInfo {
   phone: string;
   phone2?: string;
@@ -52,7 +44,6 @@ export interface StoreInfo {
 interface LandingClientProps {
   initialDays: DaySlotsResult[];
   initialNearest: { date: string; timeSlot: string } | null;
-  initialSpecialists: PublicSpecialistItem[];
   botUsername: string;
   storeInfo: StoreInfo;
 }
@@ -60,7 +51,6 @@ interface LandingClientProps {
 export function LandingClient({
   initialDays,
   initialNearest,
-  initialSpecialists,
   botUsername,
   storeInfo,
 }: LandingClientProps) {
@@ -68,7 +58,6 @@ export function LandingClient({
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [days, setDays] = useState<DaySlotsResult[]>(initialDays);
   const [nearest, setNearest] = useState(initialNearest);
-  const [selectedSpecialistId, setSelectedSpecialistId] = useState<number | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   const firstAvailableDay =
@@ -93,7 +82,6 @@ export function LandingClient({
     bookingId: number;
     visitDate: string;
     timeSlot: string;
-    specialistName: string | null;
     telegramDeeplink: string;
   } | null>(null);
 
@@ -132,10 +120,9 @@ export function LandingClient({
   const t = LANDING_COPY[lang];
   const currentDayData = days.find((d) => d.date === selectedDate);
 
-  async function refreshSlots(focusDate?: string, specId: number | null = selectedSpecialistId) {
+  async function refreshSlots(focusDate?: string) {
     try {
-      const qs = specId ? `days=14&specialistId=${specId}` : 'days=14';
-      const res = await fetch(`/api/public/slots?${qs}`);
+      const res = await fetch('/api/public/slots?days=14');
       if (!res.ok) return;
       const data = (await res.json()) as {
         days: DaySlotsResult[];
@@ -151,13 +138,6 @@ export function LandingClient({
     } catch {
       // Keep existing state on transient error
     }
-  }
-
-  async function handleSelectSpecialist(specId: number | null) {
-    setSelectedSpecialistId(specId);
-    setCreatedBooking(null);
-    setSubmitError(null);
-    await refreshSlots(selectedDate, specId);
   }
 
   function handleSelectDate(dateStr: string) {
@@ -203,7 +183,6 @@ export function LandingClient({
           visitDate: selectedDate,
           timeSlot: selectedSlot,
           productInterest,
-          specialistId: selectedSpecialistId,
           clientNote: clientNote || null,
         }),
       });
@@ -229,7 +208,6 @@ export function LandingClient({
         bookingId: data.bookingId,
         visitDate: data.visitDate || selectedDate,
         timeSlot: data.timeSlot || selectedSlot,
-        specialistName: data.specialistName ?? null,
         telegramDeeplink:
           data.telegramDeeplink || `https://t.me/${botUsername}?start=booking_${data.bookingId}`,
       });
@@ -590,8 +568,8 @@ export function LandingClient({
                 </h3>
                 <p className="text-[14px] text-[var(--text-secondary)]">
                   {lang === 'uz'
-                    ? 'Tuman, tizim va mutaxassisni yozishma orqali tanlang — bir daqiqada bo‘sh vaqtni band qilamiz.'
-                    : 'Напишите нужную систему и район — ассистент подскажет ориентир цены по прайсу и подберет специалиста.'}
+                    ? 'Tuman va tizimni yozishma orqali tanlang — bir daqiqada bo‘sh vaqtni band qilamiz.'
+                    : 'Напишите нужную систему и район — ассистент подскажет ориентир цены по прайсу и сразу запишет на замер.'}
                 </p>
               </div>
               <button
@@ -676,84 +654,21 @@ export function LandingClient({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 border border-t-0 border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            {/* Left column: Optional specialist + Date picker + Live Slots */}
+            {/* Left column: Date picker + Live Slots */}
             <div className="lg:col-span-6 p-6 lg:border-r border-b lg:border-b-0 border-[var(--border-hairline)] space-y-6">
-              {initialSpecialists.length > 0 && (
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)]">
-                      {lang === 'uz'
-                        ? '0. Mutaxassisni tanlash (ixtiyoriy)'
-                        : '0. Специалист (по желанию)'}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setAssistantOpen(true)}
-                      className="text-[12px] font-medium text-[var(--accent-brand)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Bot className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      {lang === 'uz' ? 'Yordamchi orqali tanlash' : 'Подобрать через ассистента'}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleSelectSpecialist(null)}
-                      className={`p-2.5 text-left border rounded-[2px] transition-colors cursor-pointer ${
-                        selectedSpecialistId === null
-                          ? 'bg-[var(--bg-invert)] text-[var(--text-invert)] border-[var(--border-strong)]'
-                          : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
-                      }`}
-                    >
-                      <div className="text-[12px] font-semibold">
-                        {lang === 'uz'
-                          ? 'Istalgan bo‘sh mutaxassis'
-                          : 'Любой свободный специалист'}
-                      </div>
-                      <div
-                        className={`text-[11px] mt-0.5 ${
-                          selectedSpecialistId === null
-                            ? 'text-[var(--text-invert)]/75'
-                            : 'text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        {lang === 'uz' ? 'Tezkor tayinlash' : 'Ближайший свободный мастер'}
-                      </div>
-                    </button>
-                    {initialSpecialists.map((spec) => {
-                      const active = selectedSpecialistId === spec.id;
-                      return (
-                        <button
-                          key={spec.id}
-                          type="button"
-                          onClick={() => handleSelectSpecialist(spec.id)}
-                          className={`p-2.5 text-left border rounded-[2px] transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[var(--bg-invert)] text-[var(--text-invert)] border-[var(--border-strong)]'
-                              : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
-                          }`}
-                        >
-                          <div className="text-[12px] font-semibold">{spec.fullName}</div>
-                          <div
-                            className={`text-[11px] mt-0.5 truncate ${
-                              active
-                                ? 'text-[var(--text-invert)]/75'
-                                : 'text-[var(--text-secondary)]'
-                            }`}
-                          >
-                            {lang === 'uz' ? spec.roleTitleUz : spec.roleTitleRu} ·{' '}
-                            {spec.experienceYears} {lang === 'uz' ? 'yil' : 'л.'}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
               <div>
-                <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)] mb-3">
-                  {t.booking.stepDateLabel}
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                    {t.booking.stepDateLabel}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAssistantOpen(true)}
+                    className="text-[12px] font-medium text-[var(--accent-brand)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Bot className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    {lang === 'uz' ? 'Assistent orqali yozilish' : 'Записаться через ассистента'}
+                  </button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {days.slice(0, 12).map((d) => {
@@ -868,12 +783,6 @@ export function LandingClient({
                       {formatDateDots(createdBooking.visitDate)} ·{' '}
                       {createdBooking.timeSlot.replace('-', '–')}
                     </div>
-                    {createdBooking.specialistName && (
-                      <div className="text-[13px] font-medium text-[var(--text-primary)]">
-                        {lang === 'uz' ? 'Mutaxassis:' : 'Специалист:'}{' '}
-                        {createdBooking.specialistName}
-                      </div>
-                    )}
                     <p className="text-[14px] text-[var(--text-secondary)]">
                       {t.booking.successBody}
                     </p>
@@ -1207,7 +1116,7 @@ export function LandingClient({
         lang={lang}
         open={assistantOpen}
         onOpenChange={setAssistantOpen}
-        onBookingCreated={() => refreshSlots(selectedDate, selectedSpecialistId)}
+        onBookingCreated={() => refreshSlots(selectedDate)}
       />
     </div>
   );

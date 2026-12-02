@@ -266,7 +266,7 @@ export async function notifyAdminNewBooking(params: {
   const text = [
     `<b>COMBO.UZ | Новая заявка #${params.bookingId}</b> (${params.source})`,
     `Дата: <b>${formatDateDots(params.visitDate)}, ${params.timeSlot.replace('-', '–')}</b>`,
-    `Специалист: ${params.specialistName || 'Любой свободный'}`,
+    params.specialistName ? `Специалист: ${params.specialistName}` : null,
     `Клиент: ${params.clientName} (${params.phone})`,
     `Район: ${params.district}`,
     `Адрес: ${params.address}`,

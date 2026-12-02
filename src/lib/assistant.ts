@@ -1,7 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
-import { getDb } from '@/db';
 import {
-  specialists,
   type ClientLanguage,
   type ProductInterest,
 } from '@/db/schema';
@@ -20,7 +17,7 @@ import {
   notifyAdminNewBooking,
   notifyClient,
 } from './notifications';
-import { createBookingAtomic, getNearestAvailableSlot, getSlotsForDate, SlotUnavailableError } from './slots';
+import { createBookingAtomic, getSlotsForDate, SlotUnavailableError } from './slots';
 
 export interface AssistantDraft {
   language: ClientLanguage;
@@ -213,13 +210,6 @@ export async function processAssistantTurn(params: {
   message?: string;
   action?: AssistantAction;
 }): Promise<AssistantResponse> {
-  const db = await getDb();
-  const activeSpecs = await db
-    .select()
-    .from(specialists)
-    .where(eq(specialists.isActive, true))
-    .orderBy(asc(specialists.id));
-
   let draft: AssistantDraft = { ...params.draft };
   const lang: ClientLanguage = draft.language || 'ru';
   const text = params.message?.trim() || '';
@@ -229,19 +219,6 @@ export async function processAssistantTurn(params: {
     const a = params.action;
     if (a.type === 'reset') {
       draft = { language: lang };
-    } else if (a.type === 'select_specialist') {
-      if (a.value === 'any') {
-        draft.specialistId = null;
-        draft.specialistName = null;
-      } else {
-        const spec = activeSpecs.find((s) => String(s.id) === a.value);
-        if (spec) {
-          draft.specialistId = spec.id;
-          draft.specialistName = spec.fullName;
-          // Reset slot if previously picked, since availability depends on specialist
-          draft.timeSlot = undefined;
-        }
-      }
     } else if (a.type === 'select_product' && a.value) {
       draft.productInterest = a.value as ProductInterest;
     } else if (a.type === 'select_district' && a.value) {
@@ -259,7 +236,7 @@ export async function processAssistantTurn(params: {
       }
       if (a.address) draft.address = a.address.trim();
     } else if (a.type === 'confirm') {
-      return finalizeAssistantBooking(draft, activeSpecs);
+      return finalizeAssistantBooking(draft);
     }
   }
 
@@ -279,32 +256,6 @@ export async function processAssistantTurn(params: {
         lang === 'uz'
           ? 'Prais (01.10.2025): Kombo 100 000 UZS dan, Rollo 130 000 UZS dan, Tyul 230 000 UZS dan, Plisse 100 000 UZS dan (0,5 m² gacha), Double 250 000 UZS dan, Kassetali 220 000 UZS dan, Mini 130 000 UZS dan. Yakuniy hisob o‘lchovda aniqlanadi.\n\n'
           : 'Прайс-лист (ориентиры от 01.10.2025): Комбо от 100 000 UZS, Ролло от 130 000 UZS, Тюлевые от 230 000 UZS, Плиссе от 100 000 UZS (до 0,5 м²), Double от 250 000 UZS, Кассетные от 220 000 UZS, Мини от 130 000 UZS. Точный расчет уточняется на замере.\n\n';
-    }
-
-    if (lower.includes('любой') || lower.includes('без разницы') || lower.includes('istalgan')) {
-      draft.specialistId = null;
-      draft.specialistName = null;
-    } else {
-      for (const s of activeSpecs) {
-        const nameLower = s.fullName.toLowerCase();
-        const parts = nameLower.split(/\s+/).map((p) => p.replace(/[ьй]$/, ''));
-        const latinAliases =
-          nameLower.includes('баходир') || nameLower.includes('максудов')
-            ? ['bahodir', 'baxodir', 'maksudov', 'maqsudov']
-            : nameLower.includes('акмаль')
-              ? ['akmal']
-              : nameLower.includes('илхом')
-                ? ['ilhom', 'ilxom']
-                : [];
-        if (
-          parts.some((p) => p.length >= 3 && lower.includes(p)) ||
-          latinAliases.some((a) => lower.includes(a))
-        ) {
-          draft.specialistId = s.id;
-          draft.specialistName = s.fullName;
-          break;
-        }
-      }
     }
 
     const prod = detectProductFromText(text);
@@ -329,51 +280,7 @@ export async function processAssistantTurn(params: {
   }
 
   // 3. Determine next step & build live DB-backed recommendations
-  // Step A: Specialist selection (optional — user can pick a specific master or "any")
-  if (draft.specialistId === undefined) {
-    // Score specialists if district or product already mentioned
-    const specOptions: AssistantQuickOption[] = await Promise.all(
-      activeSpecs.map(async (s) => {
-        const nearest = await getNearestAvailableSlot(14, s.id);
-        const role = lang === 'uz' ? s.roleTitleUz : s.roleTitleRu;
-        const nearText = nearest
-          ? `${formatDateDots(nearest.date)} ${nearest.timeSlot.replace('-', '–')}`
-          : lang === 'uz'
-            ? 'yaqin kunlarda band'
-            : 'нет слотов';
-        return {
-          label: s.fullName,
-          sublabel: `${role} · ${s.experienceYears} ${lang === 'uz' ? 'yil' : 'лет'} · ${nearText}`,
-          actionType: 'select_specialist' as const,
-          value: String(s.id),
-        };
-      })
-    );
-
-    specOptions.push({
-      label: lang === 'uz' ? 'Istalgan bo‘sh mutaxassis' : 'Любой свободный специалист',
-      sublabel:
-        lang === 'uz'
-          ? 'Eng yaqin bo‘sh vaqt bo‘yicha avtomatik tanlash'
-          : 'Автоматический подбор на ближайшее удобное время',
-      actionType: 'select_specialist',
-      value: 'any',
-    });
-
-    const reply =
-      lang === 'uz'
-        ? 'Assalomu alaykum! Men COMBO.UZ yordamchisiman. Sizga aniq bir mutaxassisni tanlashda va o‘lchovga yozilishda yordam beraman.\n\nQaysi mutaxassisga yozilishni xohlaysiz? (yoki tizim / tuman nomini yozing)'
-        : 'Здравствуйте! Я ассистент записи COMBO.UZ. Помогу подобрать специалиста и сразу забронировать удобное время замера.\n\nВыберите конкретного мастера или вариант «Любой свободный» (можно также написать запрос свободным текстом, например: «Комбо в Мирзо-Улугбекский район к Баходиру на завтра»):';
-
-    return {
-      reply: priceHint + reply,
-      draft,
-      expecting: 'specialist',
-      options: specOptions,
-    };
-  }
-
-  // Step B: Product system
+  // Step A: Product system
   if (!draft.productInterest) {
     const productOptions: AssistantQuickOption[] = (
       Object.keys(PRODUCT_LABELS) as ProductInterest[]
@@ -383,19 +290,13 @@ export async function processAssistantTurn(params: {
       value: id,
     }));
 
-    const specNote = draft.specialistName
-      ? lang === 'uz'
-        ? `Mutaxassis: ${draft.specialistName}.`
-        : `Выбран специалист: ${draft.specialistName}.`
-      : lang === 'uz'
-        ? 'Mutaxassis: istalgan bo‘sh usta.'
-        : 'Выбор: любой свободный специалист.';
+    const reply =
+      lang === 'uz'
+        ? 'Assalomu alaykum! Men COMBO.UZ yordamchisiman. Sizga tizim tanlashda va o‘lchovga yozilishda yordam beraman.\n\nQaysi turdagi jalyuzi yoki parda tizimi sizni qiziqtiradi? (yoki so‘rovingizni yozing, masalan: «ertaga kombo parda»)'
+        : 'Здравствуйте! Я ассистент записи COMBO.UZ. Помогу подобрать систему и сразу оформить бесплатный замер.\n\nКакая система жалюзи или рулонных штор вас интересует? (можно также написать текстом, например: «Комбо на завтра в Алмазарский район»):';
 
     return {
-      reply:
-        lang === 'uz'
-          ? `${specNote}\n\nQaysi turdagi jalyuzi yoki parda tizimi sizni qiziqtiradi?`
-          : `${specNote}\n\nКакая система жалюзи или рулонных штор вас интересует?`,
+      reply: priceHint + reply,
       draft,
       expecting: 'product',
       options: productOptions,
@@ -444,8 +345,8 @@ export async function processAssistantTurn(params: {
     return {
       reply:
         lang === 'uz'
-          ? `${draft.specialistName || 'Mutaxassis'} uchun bo‘sh kunlardan birini tanlang:`
-          : `Выберите удобную дату выезда (${draft.specialistName || 'любой свободный специалист'}):`,
+          ? `Tashrif uchun qulay kunlardan birini tanlang:`
+          : `Выберите удобную дату выезда специалиста:`,
       draft,
       expecting: 'date',
       options: dateOptions,
@@ -498,7 +399,6 @@ export async function processAssistantTurn(params: {
     lang === 'uz'
       ? [
           `Ma'lumotlarni tekshiring:`,
-          `• Mutaxassis: ${draft.specialistName || 'Istalgan bo‘sh mutaxassis'}`,
           `• Sana va vaqt: ${formatDateDots(draft.visitDate)}, ${draft.timeSlot.replace('-', '–')}`,
           `• Tizim: ${PRODUCT_LABELS[draft.productInterest].uz}`,
           `• Tuman / Manzil: ${DISTRICT_LABELS[draft.district].uz}, ${draft.address}`,
@@ -508,7 +408,6 @@ export async function processAssistantTurn(params: {
         ]
       : [
           `Проверьте параметры выезда:`,
-          `• Специалист: ${draft.specialistName || 'Любой свободный специалист'}`,
           `• Дата и время: ${formatDateDots(draft.visitDate)}, ${draft.timeSlot.replace('-', '–')}`,
           `• Система: ${PRODUCT_LABELS[draft.productInterest].ru}`,
           `• Район / Адрес: ${DISTRICT_LABELS[draft.district].ru}, ${draft.address}`,
@@ -537,8 +436,7 @@ export async function processAssistantTurn(params: {
 }
 
 async function finalizeAssistantBooking(
-  draft: AssistantDraft,
-  activeSpecs: Array<{ id: number; fullName: string }>
+  draft: AssistantDraft
 ): Promise<AssistantResponse> {
   const lang = draft.language || 'ru';
   if (
@@ -553,11 +451,6 @@ async function finalizeAssistantBooking(
     return processAssistantTurn({ draft });
   }
 
-  const specName =
-    draft.specialistId && !draft.specialistName
-      ? activeSpecs.find((s) => s.id === draft.specialistId)?.fullName ?? null
-      : draft.specialistName ?? null;
-
   try {
     const { booking, client } = await createBookingAtomic({
       fullName: draft.fullName,
@@ -568,7 +461,7 @@ async function finalizeAssistantBooking(
       visitDate: draft.visitDate,
       timeSlot: draft.timeSlot,
       productInterest: draft.productInterest,
-      specialistId: draft.specialistId ?? null,
+      specialistId: null,
       clientNote: draft.clientNote ?? null,
       source: 'landing',
     });
@@ -584,7 +477,7 @@ async function finalizeAssistantBooking(
         visitDate: booking.visitDate,
         timeSlot: booking.timeSlot,
         productInterest: booking.productInterest,
-        specialistName: specName,
+        specialistName: null,
         source: 'landing (assistant)',
       }),
       client.telegramId
@@ -601,7 +494,7 @@ async function finalizeAssistantBooking(
               timeSlot: booking.timeSlot,
               address: booking.address,
               productInterest: booking.productInterest,
-              specialistName: specName,
+              specialistName: null,
             }),
           })
         : Promise.resolve(),
@@ -612,8 +505,8 @@ async function finalizeAssistantBooking(
 
     const reply =
       lang === 'uz'
-        ? `Ariza #${booking.id} muvaffaqiyatli rasmiylashtirildi!\n${specName ? `Mutaxassis: ${specName}\n` : ''}Tashrif: ${formatDateDots(booking.visitDate)}, ${booking.timeSlot.replace('-', '–')}.`
-        : `Заявка #${booking.id} успешно оформлена!\n${specName ? `Специалист: ${specName}\n` : ''}Дата и время: ${formatDateDots(booking.visitDate)}, ${booking.timeSlot.replace('-', '–')}.`;
+        ? `Ariza #${booking.id} muvaffaqiyatli rasmiylashtirildi!\nTashrif: ${formatDateDots(booking.visitDate)}, ${booking.timeSlot.replace('-', '–')}.`
+        : `Заявка #${booking.id} успешно оформлена!\nДата и время: ${formatDateDots(booking.visitDate)}, ${booking.timeSlot.replace('-', '–')}.`;
 
     return {
       reply,
@@ -630,7 +523,7 @@ async function finalizeAssistantBooking(
         bookingId: booking.id,
         visitDate: booking.visitDate,
         timeSlot: booking.timeSlot,
-        specialistName: specName,
+        specialistName: null,
         telegramDeeplink,
       },
     };

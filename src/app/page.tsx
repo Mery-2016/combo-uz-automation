@@ -1,7 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
 import { LandingClient } from '@/components/landing/LandingClient';
-import { getDb } from '@/db';
-import { specialists } from '@/db/schema';
 import { addDaysToDateStr, getTashkentNow } from '@/lib/constants';
 import { getNearestAvailableSlot, getSlotsForDate } from '@/lib/slots';
 
@@ -10,22 +7,10 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage() {
   const { dateStr: today } = getTashkentNow();
   const dateStrings = Array.from({ length: 14 }, (_, i) => addDaysToDateStr(today, i));
-  const db = await getDb();
 
-  const [days, nearest, specialistRows] = await Promise.all([
+  const [days, nearest] = await Promise.all([
     Promise.all(dateStrings.map((d) => getSlotsForDate(d))),
     getNearestAvailableSlot(14),
-    db
-      .select({
-        id: specialists.id,
-        fullName: specialists.fullName,
-        roleTitleRu: specialists.roleTitleRu,
-        roleTitleUz: specialists.roleTitleUz,
-        experienceYears: specialists.experienceYears,
-      })
-      .from(specialists)
-      .where(eq(specialists.isActive, true))
-      .orderBy(asc(specialists.id)),
   ]);
 
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'bazaklientov_bot';
@@ -47,7 +32,6 @@ export default async function HomePage() {
     <LandingClient
       initialDays={days}
       initialNearest={nearest}
-      initialSpecialists={specialistRows}
       botUsername={botUsername}
       storeInfo={storeInfo}
     />

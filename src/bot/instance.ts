@@ -1,7 +1,7 @@
 import { Bot, session } from 'grammy';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/db';
-import { bookings, clients, specialists, type ClientLanguage, type ProductInterest } from '@/db/schema';
+import { bookings, clients, type ClientLanguage, type ProductInterest } from '@/db/schema';
 import { formatDateDots, TASHKENT_DISTRICTS } from '@/lib/constants';
 import {
   buildLanguageKeyboard,
@@ -16,7 +16,6 @@ import {
   sendPhonePrompt,
   sendProductSelection,
   sendSlotSelection,
-  sendSpecialistSelection,
   showMyBookings,
   type BotContext,
   type BotSessionData,
@@ -135,26 +134,6 @@ export function getBot(): Bot<BotContext> {
 
   bot.callbackQuery('book_restart', async (ctx) => {
     await ctx.answerCallbackQuery();
-    await sendSpecialistSelection(ctx);
-  });
-
-  bot.callbackQuery(/^book_spec:(any|\d+)$/, async (ctx) => {
-    const val = ctx.match[1];
-    if (val === 'any') {
-      ctx.session.draft.specialistId = null;
-      ctx.session.draft.specialistName = null;
-    } else {
-      const specId = Number(val);
-      const db = await getDb();
-      const [spec] = await db
-        .select({ id: specialists.id, fullName: specialists.fullName })
-        .from(specialists)
-        .where(eq(specialists.id, specId))
-        .limit(1);
-      ctx.session.draft.specialistId = spec?.id ?? null;
-      ctx.session.draft.specialistName = spec?.fullName ?? null;
-    }
-    await ctx.answerCallbackQuery();
     await sendDateSelection(ctx);
   });
 
@@ -205,7 +184,7 @@ export function getBot(): Bot<BotContext> {
     const text = ctx.message?.text;
 
     if (text === BOT_TEXTS.ru.btnBook || text === BOT_TEXTS.uz.btnBook) {
-      await sendSpecialistSelection(ctx);
+      await sendDateSelection(ctx);
       return;
     }
     if (text === BOT_TEXTS.ru.btnMyBookings || text === BOT_TEXTS.uz.btnMyBookings) {

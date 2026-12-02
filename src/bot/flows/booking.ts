@@ -254,7 +254,6 @@ export async function sendConfirmationSummary(ctx: BotContext) {
   const lines = [
     `<b>${t.confirmTitle}</b>`,
     ``,
-    `${lang === 'uz' ? 'Mutaxassis' : 'Специалист'}: <b>${d.specialistName || t.anySpecialist}</b>`,
     `${lang === 'uz' ? 'Sana' : 'Дата'}: <b>${d.visitDate ? formatDateDots(d.visitDate) : ''}</b>`,
     `${lang === 'uz' ? 'Vaqt' : 'Время'}: <b>${d.timeSlot?.replace('-', '–') || ''}</b>`,
     `${lang === 'uz' ? 'Tizim' : 'Система'}: ${d.productInterest ? PRODUCT_LABELS[d.productInterest][lang] : ''}`,

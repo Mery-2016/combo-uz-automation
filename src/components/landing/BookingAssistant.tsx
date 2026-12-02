@@ -188,8 +188,8 @@ export function BookingAssistant({
                   </div>
                   <div className="text-[15px] font-semibold">
                     {lang === 'uz'
-                      ? 'Mutaxassis tanlash va yozilish'
-                      : 'Подбор специалиста и запись'}
+                      ? 'Tizim tanlash va yozilish'
+                      : 'Подбор системы и запись'}
                   </div>
                 </div>
               </div>
@@ -372,8 +372,8 @@ export function BookingAssistant({
                 disabled={loading || lastMessage?.expecting === 'contact'}
                 placeholder={
                   lang === 'uz'
-                    ? 'Masalan: Bahodirga ertaga kombo...'
-                    : 'Например: к Баходиру на завтра на комбо...'
+                    ? 'Masalan: ertaga kombo parda...'
+                    : 'Например: комбо на завтра в Алмазарский...'
                 }
                 className="flex-1 h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[13px] focus:outline-none focus:border-[var(--border-strong)] disabled:bg-[var(--bg-subtle)]"
               />
