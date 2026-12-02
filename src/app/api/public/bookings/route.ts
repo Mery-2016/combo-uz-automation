@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/db';
-import { CLIENT_LANGUAGES, PRODUCT_INTERESTS, specialists } from '@/db/schema';
+import { CLIENT_LANGUAGES, type ProductInterest, specialists } from '@/db/schema';
 import { normalizeUzPhone, TASHKENT_DISTRICTS } from '@/lib/constants';
 import {
   buildBookingCreatedClientMessage,
@@ -19,7 +19,7 @@ const createPublicBookingSchema = z.object({
   address: z.string().trim().min(4, 'Введите адрес в Ташкенте').max(300),
   visitDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Неверный формат даты'),
   timeSlot: z.string().regex(/^\d{2}:\d{2}-\d{2}:\d{2}$/, 'Неверный формат слота'),
-  productInterest: z.enum(PRODUCT_INTERESTS),
+  productInterest: z.string().trim().min(1).max(32),
   specialistId: z.coerce.number().int().positive().nullable().optional(),
   clientNote: z.string().trim().max(500).optional().nullable(),
 });
@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
 
     const { booking, client } = await createBookingAtomic({
       ...parsed.data,
+      productInterest: parsed.data.productInterest as ProductInterest,
       phone: normalizedPhone,
       source: 'landing',
       specialistId: parsed.data.specialistId ?? null,

@@ -16,9 +16,9 @@ import {
   Sun,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { ClientLanguage, ProductInterest } from '@/db/schema';
+import type { ClientLanguage } from '@/db/schema';
+import type { CatalogSystemDTO } from '@/lib/catalog';
 import {
-  CATALOG_SYSTEMS,
   DISTRICT_LABELS,
   formatDateDots,
   formatDateShort,
@@ -45,6 +45,7 @@ export interface StoreInfo {
 interface LandingClientProps {
   initialDays: DaySlotsResult[];
   initialNearest: { date: string; timeSlot: string } | null;
+  initialCatalogSystems: CatalogSystemDTO[];
   botUsername: string;
   storeInfo: StoreInfo;
 }
@@ -52,6 +53,7 @@ interface LandingClientProps {
 export function LandingClient({
   initialDays,
   initialNearest,
+  initialCatalogSystems,
   botUsername,
   storeInfo,
 }: LandingClientProps) {
@@ -75,9 +77,13 @@ export function LandingClient({
   const [phone, setPhone] = useState('+998 ');
   const [district, setDistrict] = useState<(typeof TASHKENT_DISTRICTS)[number]>('Mirzo Ulugbek');
   const [address, setAddress] = useState('');
-  const [productInterest, setProductInterest] = useState<ProductInterest>('combo');
+  const [productInterest, setProductInterest] = useState<string>(
+    initialCatalogSystems[0]?.id || 'combo'
+  );
   const [clientNote, setClientNote] = useState('');
-  const [calcSystemId, setCalcSystemId] = useState<ProductInterest>('combo');
+  const [calcSystemId, setCalcSystemId] = useState<string>(
+    initialCatalogSystems[0]?.id || 'combo'
+  );
   const [calcWidthCm, setCalcWidthCm] = useState<string>('160');
   const [calcHeightCm, setCalcHeightCm] = useState<string>('180');
   const [calcQty, setCalcQty] = useState<string>('1');
@@ -126,18 +132,19 @@ export function LandingClient({
   const currentDayData = days.find((d) => d.date === selectedDate);
 
   const selectedCalcSys =
-    CATALOG_SYSTEMS.find((s) => s.id === calcSystemId) || CATALOG_SYSTEMS[0];
+    initialCatalogSystems.find((s) => s.id === calcSystemId) || initialCatalogSystems[0];
   const parsedW = Math.max(20, Math.min(500, Number(calcWidthCm) || 0));
   const parsedH = Math.max(20, Math.min(500, Number(calcHeightCm) || 0));
   const parsedQty = Math.max(1, Math.min(50, Math.round(Number(calcQty) || 1)));
   const unitAreaSqm = Math.max(1, Number(((parsedW / 100) * (parsedH / 100)).toFixed(2)));
   const totalAreaSqm = Number((unitAreaSqm * parsedQty).toFixed(2));
   const estimatedTotalUzs =
-    selectedCalcSys.pricePerSqmUzs > 0
+    selectedCalcSys && selectedCalcSys.pricePerSqmUzs > 0
       ? Math.round(totalAreaSqm * selectedCalcSys.pricePerSqmUzs)
       : 0;
 
   function handleApplyCalcToBooking() {
+    if (!selectedCalcSys) return;
     setProductInterest(selectedCalcSys.id);
     const estText =
       estimatedTotalUzs > 0
@@ -181,7 +188,7 @@ export function LandingClient({
     setSubmitError(null);
   }
 
-  function handleChooseSystem(systemId: ProductInterest) {
+  function handleChooseSystem(systemId: string) {
     setProductInterest(systemId);
     const el = document.getElementById('booking');
     if (el) {
@@ -502,7 +509,7 @@ export function LandingClient({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-r border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            {CATALOG_SYSTEMS.map((sys) => {
+            {initialCatalogSystems.map((sys) => {
               const isSelected = productInterest === sys.id;
               return (
                 <article
@@ -679,10 +686,10 @@ export function LandingClient({
                 </label>
                 <select
                   value={calcSystemId}
-                  onChange={(e) => setCalcSystemId(e.target.value as ProductInterest)}
+                  onChange={(e) => setCalcSystemId(e.target.value)}
                   className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                 >
-                  {CATALOG_SYSTEMS.map((sys) => (
+                  {initialCatalogSystems.map((sys) => (
                     <option key={sys.id} value={sys.id}>
                       {sys.title[lang]}
                     </option>
@@ -740,7 +747,7 @@ export function LandingClient({
                   <div className="font-mono-tabular text-[18px] font-semibold text-[var(--accent-brand)]">
                     {estimatedTotalUzs > 0
                       ? `${lang === 'uz' ? '' : 'от '}${formatUzs(estimatedTotalUzs)}${lang === 'uz' ? ' dan' : ''}`
-                      : selectedCalcSys.priceLabel?.[lang] || '—'}
+                      : selectedCalcSys?.priceLabel?.[lang] || '—'}
                   </div>
                 </div>
                 <button
@@ -1053,14 +1060,17 @@ export function LandingClient({
                       </label>
                       <select
                         value={productInterest}
-                        onChange={(e) => setProductInterest(e.target.value as ProductInterest)}
+                        onChange={(e) => setProductInterest(e.target.value)}
                         className="w-full h-10 px-2.5 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                       >
-                        {(Object.keys(PRODUCT_LABELS) as ProductInterest[]).map((key) => (
-                          <option key={key} value={key}>
-                            {PRODUCT_LABELS[key][lang]}
+                        {initialCatalogSystems.map((sys) => (
+                          <option key={sys.id} value={sys.id}>
+                            {sys.title[lang]}
                           </option>
                         ))}
+                        <option value="consultation">
+                          {PRODUCT_LABELS.consultation[lang]}
+                        </option>
                       </select>
                     </div>
                   </div>

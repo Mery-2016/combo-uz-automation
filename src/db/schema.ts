@@ -216,3 +216,29 @@ export const notificationLogs = pgTable(
   },
   (table) => [index('notification_logs_booking_id_idx').on(table.bookingId)]
 );
+
+export const catalogSystems = pgTable(
+  'catalog_systems',
+  {
+    id: serial('id').primaryKey(),
+    slug: varchar('slug', { length: 32 }).notNull().unique(),
+    displayIndex: varchar('display_index', { length: 8 }).notNull().default('01'),
+    sortOrder: smallint('sort_order').notNull().default(0),
+    titleRu: varchar('title_ru', { length: 160 }).notNull(),
+    titleUz: varchar('title_uz', { length: 160 }).notNull(),
+    subtitleRu: text('subtitle_ru').notNull(),
+    subtitleUz: text('subtitle_uz').notNull(),
+    lightTransmission: varchar('light_transmission', { length: 64 }).notNull(),
+    widthRange: varchar('width_range', { length: 64 }).notNull(),
+    pricePerSqmUzs: integer('price_per_sqm_uzs').notNull().default(0),
+    priceLabelRu: varchar('price_label_ru', { length: 80 }),
+    priceLabelUz: varchar('price_label_uz', { length: 80 }),
+    warrantyMonths: smallint('warranty_months').notNull().default(24),
+    imageUrl: text('image_url').notNull(),
+    specsRu: text('specs_ru').notNull().default('[]'),
+    specsUz: text('specs_uz').notNull().default('[]'),
+    isActive: boolean('is_active').notNull().default(true),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('catalog_systems_sort_idx').on(table.sortOrder, table.id)]
+);

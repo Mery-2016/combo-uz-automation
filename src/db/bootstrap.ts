@@ -118,6 +118,31 @@ CREATE TABLE IF NOT EXISTS "notification_logs" (
 
 CREATE INDEX IF NOT EXISTS "notification_logs_booking_id_idx"
   ON "notification_logs" ("booking_id");
+
+CREATE TABLE IF NOT EXISTS "catalog_systems" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "slug" varchar(32) NOT NULL UNIQUE,
+  "display_index" varchar(8) DEFAULT '01' NOT NULL,
+  "sort_order" smallint DEFAULT 0 NOT NULL,
+  "title_ru" varchar(160) NOT NULL,
+  "title_uz" varchar(160) NOT NULL,
+  "subtitle_ru" text NOT NULL,
+  "subtitle_uz" text NOT NULL,
+  "light_transmission" varchar(64) NOT NULL,
+  "width_range" varchar(64) NOT NULL,
+  "price_per_sqm_uzs" integer DEFAULT 0 NOT NULL,
+  "price_label_ru" varchar(80),
+  "price_label_uz" varchar(80),
+  "warranty_months" smallint DEFAULT 24 NOT NULL,
+  "image_url" text NOT NULL,
+  "specs_ru" text DEFAULT '[]' NOT NULL,
+  "specs_uz" text DEFAULT '[]' NOT NULL,
+  "is_active" boolean DEFAULT true NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS "catalog_systems_sort_idx"
+  ON "catalog_systems" ("sort_order", "id");
 `;
 
 export async function ensurePgliteSchema(client: PGlite): Promise<void> {

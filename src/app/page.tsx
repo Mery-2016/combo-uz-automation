@@ -1,4 +1,5 @@
 import { LandingClient } from '@/components/landing/LandingClient';
+import { getCatalogSystems } from '@/lib/catalog';
 import { addDaysToDateStr, getTashkentNow } from '@/lib/constants';
 import { getNearestAvailableSlot, getSlotsForDate } from '@/lib/slots';
 
@@ -8,9 +9,10 @@ export default async function HomePage() {
   const { dateStr: today } = getTashkentNow();
   const dateStrings = Array.from({ length: 14 }, (_, i) => addDaysToDateStr(today, i));
 
-  const [days, nearest] = await Promise.all([
+  const [days, nearest, catalogSystems] = await Promise.all([
     Promise.all(dateStrings.map((d) => getSlotsForDate(d))),
     getNearestAvailableSlot(14),
+    getCatalogSystems(),
   ]);
 
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'bazaklientov_bot';
@@ -32,6 +34,7 @@ export default async function HomePage() {
     <LandingClient
       initialDays={days}
       initialNearest={nearest}
+      initialCatalogSystems={catalogSystems}
       botUsername={botUsername}
       storeInfo={storeInfo}
     />

@@ -4,6 +4,7 @@ import {
   Calendar,
   ClipboardList,
   ExternalLink,
+  Layers,
   LogOut,
   UserCheck,
   Users,
@@ -27,6 +28,7 @@ export function AdminShell({ adminSlug, children }: AdminShellProps) {
   const navItems = [
     { href: base, label: 'Заявки', icon: ClipboardList, exact: true },
     { href: `${base}/schedule`, label: 'Календарь слотов', icon: Calendar, exact: false },
+    { href: `${base}/catalog`, label: 'Каталог систем', icon: Layers, exact: false },
     { href: `${base}/specialists`, label: 'Специалисты', icon: UserCheck, exact: false },
     { href: `${base}/clients`, label: 'Клиенты', icon: Users, exact: false },
     { href: `${base}/finance`, label: 'Финансы', icon: Wallet, exact: false },
