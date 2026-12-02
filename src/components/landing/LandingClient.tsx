@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   Bot,
+  Calculator,
   CalendarCheck,
   Check,
   Clock,
@@ -76,6 +77,10 @@ export function LandingClient({
   const [address, setAddress] = useState('');
   const [productInterest, setProductInterest] = useState<ProductInterest>('combo');
   const [clientNote, setClientNote] = useState('');
+  const [calcSystemId, setCalcSystemId] = useState<ProductInterest>('combo');
+  const [calcWidthCm, setCalcWidthCm] = useState<string>('160');
+  const [calcHeightCm, setCalcHeightCm] = useState<string>('180');
+  const [calcQty, setCalcQty] = useState<string>('1');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdBooking, setCreatedBooking] = useState<{
@@ -119,6 +124,33 @@ export function LandingClient({
 
   const t = LANDING_COPY[lang];
   const currentDayData = days.find((d) => d.date === selectedDate);
+
+  const selectedCalcSys =
+    CATALOG_SYSTEMS.find((s) => s.id === calcSystemId) || CATALOG_SYSTEMS[0];
+  const parsedW = Math.max(20, Math.min(500, Number(calcWidthCm) || 0));
+  const parsedH = Math.max(20, Math.min(500, Number(calcHeightCm) || 0));
+  const parsedQty = Math.max(1, Math.min(50, Math.round(Number(calcQty) || 1)));
+  const unitAreaSqm = Math.max(1, Number(((parsedW / 100) * (parsedH / 100)).toFixed(2)));
+  const totalAreaSqm = Number((unitAreaSqm * parsedQty).toFixed(2));
+  const estimatedTotalUzs =
+    selectedCalcSys.pricePerSqmUzs > 0
+      ? Math.round(totalAreaSqm * selectedCalcSys.pricePerSqmUzs)
+      : 0;
+
+  function handleApplyCalcToBooking() {
+    setProductInterest(selectedCalcSys.id);
+    const estText =
+      estimatedTotalUzs > 0
+        ? ` (~${formatUzs(estimatedTotalUzs)})`
+        : '';
+    const noteText =
+      lang === 'uz'
+        ? `Onlayn hisob: ${selectedCalcSys.title.uz}, ${parsedW}×${parsedH} sm, ${parsedQty} dona${estText}`
+        : `Расчёт: ${selectedCalcSys.title.ru}, ${parsedW}×${parsedH} см, ${parsedQty} шт.${estText}`;
+    setClientNote(noteText);
+    const bookingEl = document.getElementById('booking');
+    bookingEl?.scrollIntoView({ behavior: 'smooth' });
+  }
 
   async function refreshSlots(focusDate?: string) {
     try {
@@ -319,22 +351,44 @@ export function LandingClient({
       <section className="border-b border-[var(--border-hairline)]">
         <div className="max-w-[1320px] mx-auto grid grid-cols-1 lg:grid-cols-12">
           {/* Left 7 cols */}
-          <div className="lg:col-span-7 px-4 sm:px-6 py-12 lg:py-16 lg:border-r border-[var(--border-hairline)] flex flex-col justify-between gap-8">
-            <div className="space-y-6">
-              <div className="font-mono-tabular text-[12px] tracking-[0.06em] uppercase text-[var(--text-secondary)]">
+          <div className="lg:col-span-7 px-4 sm:px-6 py-10 lg:py-14 lg:border-r border-[var(--border-hairline)] flex flex-col justify-between gap-7">
+            <div className="space-y-5">
+              <div className="inline-flex items-center gap-2 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] uppercase text-[var(--accent-brand)]">
+                <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
                 {t.hero.eyebrow}
               </div>
 
               <h1
                 className="font-semibold text-[var(--text-primary)] tracking-[-0.03em]"
-                style={{ fontSize: 'clamp(2.35rem, 4.6vw, 4.1rem)', lineHeight: 1.04 }}
+                style={{ fontSize: 'clamp(1.85rem, 3.1vw, 2.85rem)', lineHeight: 1.08 }}
               >
                 {t.hero.title}
               </h1>
 
-              <p className="text-[16px] text-[var(--text-secondary)] max-w-[580px] leading-[1.6]">
+              <p className="text-[15px] sm:text-[16px] text-[var(--text-secondary)] max-w-[640px] leading-[1.6]">
                 {t.hero.subtitle}
               </p>
+
+              {/* Key advantages 2x2 grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]">
+                {t.hero.highlights.map((item) => (
+                  <div
+                    key={item.title}
+                    className="p-3.5 bg-[var(--bg-surface)] flex items-start gap-2.5"
+                  >
+                    <Check
+                      className="w-4 h-4 text-[var(--accent-brand)] shrink-0 mt-0.5"
+                      strokeWidth={2}
+                    />
+                    <div className="text-[13px] leading-[1.45]">
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        {item.title}
+                      </span>{' '}
+                      <span className="text-[var(--text-secondary)]">— {item.desc}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
 
               {/* Live DB nearest slot indicator */}
               <div className="inline-flex items-center gap-2.5 px-3.5 py-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[2px]">
@@ -350,31 +404,44 @@ export function LandingClient({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setAssistantOpen(true)}
-                className="h-11 px-6 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] transition-colors inline-flex items-center gap-2 cursor-pointer"
-              >
-                <Bot className="w-4 h-4" strokeWidth={1.5} />
-                {lang === 'uz' ? 'Assistent orqali yozilish' : 'Записаться через ассистента'}
-              </button>
-              <a
-                href="#booking"
-                className="h-11 px-5 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] transition-colors inline-flex items-center gap-2"
-              >
-                <CalendarCheck className="w-4 h-4" strokeWidth={1.5} />
-                {t.hero.ctaPrimary}
-              </a>
-              <a
-                href={botUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-11 px-4 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] text-[14px] font-medium rounded-[2px] hover:border-[var(--border-strong)] transition-colors inline-flex items-center gap-2"
-              >
-                <Send className="w-4 h-4" strokeWidth={1.5} />
-                {t.hero.ctaSecondary}
-              </a>
+            <div className="space-y-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href="#booking"
+                  className="h-11 px-6 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] transition-colors inline-flex items-center gap-2"
+                >
+                  <CalendarCheck className="w-4 h-4" strokeWidth={1.5} />
+                  {t.hero.ctaPrimary}
+                </a>
+                <a
+                  href="#calculator"
+                  className="h-11 px-5 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] transition-colors inline-flex items-center gap-2"
+                >
+                  <Calculator className="w-4 h-4" strokeWidth={1.5} />
+                  {t.hero.ctaSecondary}
+                </a>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-[12px] text-[var(--text-secondary)]">
+                <button
+                  type="button"
+                  onClick={() => setAssistantOpen(true)}
+                  className="inline-flex items-center gap-1.5 hover:text-[var(--accent-brand)] transition-colors cursor-pointer"
+                >
+                  <Bot className="w-3.5 h-3.5 text-[var(--accent-brand)]" strokeWidth={1.5} />
+                  {lang === 'uz' ? 'Yordamchi orqali tez tanlash' : 'Быстрый подбор с ассистентом'}
+                </button>
+                <span className="text-[var(--border-hairline)]">|</span>
+                <a
+                  href={botUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 hover:text-[var(--accent-brand)] transition-colors"
+                >
+                  <Send className="w-3.5 h-3.5 text-[var(--accent-brand)]" strokeWidth={1.5} />
+                  {lang === 'uz' ? 'Telegram orqali yozilish' : 'Записаться в Telegram'}
+                </a>
+              </div>
             </div>
           </div>
 
@@ -579,6 +646,112 @@ export function LandingClient({
               >
                 {lang === 'uz' ? 'Assistentni ochish' : 'Открыть ассистента'}
               </button>
+            </div>
+          </div>
+
+          {/* Online Cost Calculator */}
+          <div
+            id="calculator"
+            className="mt-8 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+          >
+            <div className="px-5 py-4 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Calculator className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.5} />
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--text-primary)]">
+                    {lang === 'uz'
+                      ? 'Narxni onlayn hisoblash kalkulyatori'
+                      : 'Онлайн-калькулятор предварительной стоимости'}
+                  </div>
+                  <div className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
+                    {lang === 'uz'
+                      ? 'Minimal hisob maydoni 1,0 m² · Yakuniy summa o‘lchovda aniqlanadi'
+                      : 'Минимальная расчётная площадь 1,0 м² · Точную смету мастер фиксирует на замере'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+              <div className="lg:col-span-4">
+                <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
+                  {lang === 'uz' ? 'Tizim turi' : 'Тип системы'}
+                </label>
+                <select
+                  value={calcSystemId}
+                  onChange={(e) => setCalcSystemId(e.target.value as ProductInterest)}
+                  className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                >
+                  {CATALOG_SYSTEMS.map((sys) => (
+                    <option key={sys.id} value={sys.id}>
+                      {sys.title[lang]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="lg:col-span-2">
+                <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
+                  {lang === 'uz' ? 'Kenglik (sm)' : 'Ширина (см)'}
+                </label>
+                <input
+                  type="number"
+                  min={20}
+                  max={500}
+                  value={calcWidthCm}
+                  onChange={(e) => setCalcWidthCm(e.target.value)}
+                  className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                />
+              </div>
+
+              <div className="lg:col-span-2">
+                <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
+                  {lang === 'uz' ? 'Balandlik (sm)' : 'Высота (см)'}
+                </label>
+                <input
+                  type="number"
+                  min={20}
+                  max={500}
+                  value={calcHeightCm}
+                  onChange={(e) => setCalcHeightCm(e.target.value)}
+                  className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                />
+              </div>
+
+              <div className="lg:col-span-1">
+                <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
+                  {lang === 'uz' ? 'Soni' : 'Шт.'}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={calcQty}
+                  onChange={(e) => setCalcQty(e.target.value)}
+                  className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                />
+              </div>
+
+              <div className="lg:col-span-3 flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 pt-2 lg:pt-0">
+                <div className="lg:text-right">
+                  <div className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
+                    {lang === 'uz' ? 'Hisob maydoni:' : 'Расчётная площадь:'} {totalAreaSqm} m²
+                  </div>
+                  <div className="font-mono-tabular text-[18px] font-semibold text-[var(--accent-brand)]">
+                    {estimatedTotalUzs > 0
+                      ? `${lang === 'uz' ? '' : 'от '}${formatUzs(estimatedTotalUzs)}${lang === 'uz' ? ' dan' : ''}`
+                      : selectedCalcSys.priceLabel?.[lang] || '—'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleApplyCalcToBooking}
+                  className="w-full h-10 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>{lang === 'uz' ? 'Hisob bilan yozilish' : 'Заказать с этим расчётом'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </button>
+              </div>
             </div>
           </div>
 

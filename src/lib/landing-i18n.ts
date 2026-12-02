@@ -8,14 +8,32 @@ export const LANDING_COPY = {
       cta: 'Вызвать замерщика',
     },
     hero: {
-      eyebrow: 'ТАШКЕНТ · ПРОИЗВОДСТВО И УСТАНОВКА ЖАЛЮЗИ',
-      title: 'Архитектура света с точностью до миллиметра',
+      eyebrow: 'СОБСТВЕННОЕ ПРОИЗВОДСТВО • COMBO.UZ',
+      title: 'Жалюзи и рулонные шторы любой сложности — точно под ваш интерьер',
       subtitle:
-        'Изготовление жалюзи Комбо (День-Ночь), Blackout и плиссе по индивидуальным размерам в Ташкенте за 2–4 рабочих дня. Бесплатный выезд инженера-замерщика с образцами тканей.',
+        'Изготавливаем солнцезащитные системы по индивидуальным размерам и под любой дизайн. От помощи дизайнера в подборе ткани до чистого монтажа — делаем всё под ключ, без посредников и лишних хлопот.',
+      highlights: [
+        {
+          title: 'Выезд в течение 24 часов',
+          desc: 'Мастер привезёт каталоги тканей, чтобы вы оценили цвета при своём освещении.',
+        },
+        {
+          title: 'Изготовление от 1 до 4 дней',
+          desc: 'Собственное производство в Ташкенте без срывов сроков.',
+        },
+        {
+          title: 'Помощь дизайнера',
+          desc: 'Подберём фактуру, оттенок и систему управления под ваш стиль.',
+        },
+        {
+          title: 'Всё под ключ',
+          desc: 'Точный замер, доставка, аккуратная установка и гарантия на механизмы.',
+        },
+      ],
       nearestPrefix: 'Ближайший свободный выезд:',
       nearestFallback: 'Свободные слоты на ближайшие 14 дней',
-      ctaPrimary: 'Выбрать время на сайте',
-      ctaSecondary: 'Записаться в Telegram',
+      ctaPrimary: 'Вызвать замерщика с каталогами',
+      ctaSecondary: 'Рассчитать стоимость онлайн',
       specWidthLabel: 'Ширина полотна',
       specWidthVal: '350 – 4000 mm',
       specFabricLabel: 'Коллекция тканей',
@@ -127,14 +145,32 @@ export const LANDING_COPY = {
       cta: 'Mutaxassis chaqirish',
     },
     hero: {
-      eyebrow: 'TOSHKENT · JALYUZI ISHLAB CHIQARISH VA O‘RNATISH',
-      title: 'Millimetr aniqligidagi yorug‘lik arxitekturasi',
+      eyebrow: 'O‘Z ISHLAB CHIQARISHIMIZ • COMBO.UZ',
+      title: 'Har qanday murakkablikdagi jalyuzi va rolikli pardalar — interyeringizga mos',
       subtitle:
-        "Toshkentda 2–4 ish kunida buyurtma asosida Kombo (Kun-Tun), Blackout va plisse jalyuzilar tayyorlash. Mato kataloglari bilan muhandis-o'lchovchi tashrifi bepul.",
+        'Quyoshdan himoya tizimlarini individual o‘lchamlar va har qanday dizayn asosida tayyorlaymiz. Mato tanlashda dizayner yordamidan tortib toza o‘rnatishgacha — vositachilarsiz, to‘liq tayyor holda topshiramiz.',
+      highlights: [
+        {
+          title: '24 soat ichida tashrif',
+          desc: 'Usta mato kataloglarini olib keladi — ranglarni o‘z xonangiz yorug‘ligida ko‘rasiz.',
+        },
+        {
+          title: '1 dan 4 kungacha tayyorlash',
+          desc: 'Toshkentdagi o‘z ishlab chiqarishimizda muddatlarni buzmasdan.',
+        },
+        {
+          title: 'Dizayner yordami',
+          desc: 'Uslubingizga mos faktura, rang va boshqaruv tizimini tanlab beramiz.',
+        },
+        {
+          title: 'To‘liq tayyor xizmat',
+          desc: 'Aniq o‘lchov, yetkazib berish, ozoda o‘rnatish va mexanizmlarga kafolat.',
+        },
+      ],
       nearestPrefix: "Eng yaqin bo'sh vaqt:",
       nearestFallback: "Yaqin 14 kun uchun bo'sh vaqtlar",
-      ctaPrimary: 'Saytda vaqt tanlash',
-      ctaSecondary: 'Telegram orqali yozilish',
+      ctaPrimary: 'Kataloglar bilan o‘lchovchini chaqirish',
+      ctaSecondary: 'Narxni onlayn hisoblash',
       specWidthLabel: 'Mato kengligi',
       specWidthVal: '350 – 4000 mm',
       specFabricLabel: 'Matolar kolleksiyasi',

@@ -4,9 +4,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'COMBO.UZ — Жалюзи и рулонные шторы в Ташкенте | Выезд замерщика',
+  title: 'COMBO.UZ — Жалюзи и рулонные шторы любой сложности | Собственное производство',
   description:
-    'Производство и установка жалюзи Комбо (День-Ночь), рулонных штор Blackout, плиссе, горизонтальных и вертикальных систем в Ташкенте. Онлайн-запись на бесплатный замер.',
+    'Собственное производство жалюзи и рулонных штор в Ташкенте под любой интерьер. Выезд мастера с каталогами в течение 24 часов, изготовление от 1 до 4 дней, помощь дизайнера и монтаж под ключ.',
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('combo_uz_theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.dataset.theme='dark';}}catch(e){}})();`;
