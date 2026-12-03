@@ -225,10 +225,9 @@ export function LandingClient({
             },
             'aperture'
           )
-          .from('.hero-coord-tag', { opacity: 0, x: -12, duration: 0.42 }, 'aperture+=0.28')
-          .from('.hero-sim-dock', { opacity: 0, y: 18, duration: 0.5 }, 'aperture+=0.3')
           .addLabel('editorial', 0.04)
           .from('.hero-eyebrow', { opacity: 0, x: -16, duration: 0.45 }, 'editorial')
+          .from('.hero-nearest-pill', { opacity: 0, x: 12, duration: 0.45 }, 'editorial+=0.05')
           .fromTo(
             '.hero-title-reveal',
             { clipPath: 'inset(0 0 100% 0)', y: 24, opacity: 0 },
@@ -241,8 +240,7 @@ export function LandingClient({
             '.hero-chip-item',
             { opacity: 0, y: 12, duration: 0.42, stagger: 0.055 },
             'editorial+=0.3'
-          )
-          .from('.hero-spec-cell', { opacity: 0, y: 10, duration: 0.4, stagger: 0.06 }, 'editorial+=0.34');
+          );
 
         // 3. Scrubbed Depth Parallax on Hero Window Image
         gsap.fromTo(
@@ -757,10 +755,9 @@ export function LandingClient({
             />
           </div>
 
-          {/* Cinematic Multi-Stop Architectural Scrim & Grid Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#05070C]/92 via-[#070A10]/74 to-[#05070C]/48" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#05070C]/65 via-transparent to-[#05070C]/92" />
-          <div className="absolute inset-0 blueprint-grid-dark opacity-70" />
+          {/* Cinematic Directional Gradient Scrim (Right Side Open for Video Clarity!) */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#05070C]/88 via-[#070A10]/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#05070C]/45 via-transparent to-[#05070C]/65" />
         </div>
 
         {/* Kinetic 10-Slat Architectural Aperture Shutter Reveal Overlay across Entire Hero */}
@@ -788,14 +785,28 @@ export function LandingClient({
           </span>
         </div>
 
-        {/* Foreground Content Grid */}
-        <div className="relative z-20 max-w-[1380px] mx-auto w-full px-4 sm:px-6 py-10 lg:py-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Left 7 cols: Monumental White Typography, Glowing CTAs & Glass Promise Strip */}
+        {/* Foreground Content Grid (Left Editorial Stage + Completely Unobstructed Right Video Canvas) */}
+        <div className="relative z-20 max-w-[1380px] mx-auto w-full px-4 sm:px-6 py-12 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="hero-eyebrow inline-flex items-center gap-2 px-3 py-1 bg-[#0B0E14]/75 backdrop-blur-md border border-[#2CE3F6]/40 font-mono-tabular text-[11px] font-semibold tracking-[0.08em] uppercase text-[#2CE3F6] rounded-[2px]">
-                <span className="w-2 h-2 bg-[#2CE3F6] inline-block" />
-                {t.hero.eyebrow}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="hero-eyebrow inline-flex items-center gap-2 px-3 py-1 bg-[#0B0E14]/75 backdrop-blur-md border border-[#2CE3F6]/40 font-mono-tabular text-[11px] font-semibold tracking-[0.08em] uppercase text-[#2CE3F6] rounded-[2px]">
+                  <span className="w-2 h-2 bg-[#2CE3F6] inline-block" />
+                  {t.hero.eyebrow}
+                </div>
+
+                <a
+                  href="#booking"
+                  className="hero-nearest-pill inline-flex items-center gap-2 px-3 py-1 bg-[#0B0E14]/75 backdrop-blur-md border border-white/15 hover:border-[#2CE3F6] rounded-[2px] text-[11px] transition-colors"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2CE3F6]" />
+                  <span className="text-[#94A3B8]">{t.hero.nearestPrefix}</span>
+                  <span className="font-mono-tabular font-semibold text-[#FFFFFF]">
+                    {nearest
+                      ? `${formatDateShort(nearest.date, lang)} · ${nearest.timeSlot.replace('-', '–')}`
+                      : t.hero.nearestFallback}
+                  </span>
+                </a>
               </div>
 
               <h1
@@ -888,57 +899,6 @@ export function LandingClient({
                       <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
                       Mini App
                     </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right 5 cols: Floating Glass Studio Telemetry & Optical Preview Panel */}
-            <div className="lg:col-span-5 bg-[#0B0E14]/76 backdrop-blur-xl border border-white/15 shadow-2xl flex flex-col">
-              {/* Nearest Open Slot Header Strip */}
-              <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-[#2CE3F6]" />
-                  <span className="text-[#94A3B8]">{t.hero.nearestPrefix}</span>
-                  <span className="font-mono-tabular font-semibold text-[#FFFFFF]">
-                    {nearest
-                      ? `${formatDateShort(nearest.date, lang)} · ${nearest.timeSlot.replace('-', '–')}`
-                      : t.hero.nearestFallback}
-                  </span>
-                </div>
-                <a
-                  href="#booking"
-                  className="font-mono-tabular text-[11px] text-[#2CE3F6] hover:underline shrink-0"
-                >
-                  {lang === 'uz' ? 'Yozilish →' : 'Занять →'}
-                </a>
-              </div>
-
-              <HeroLightSimulator lang={lang} compact />
-
-              <div className="grid grid-cols-3 border-t border-white/10 bg-[#070A0F]/85 text-[#FFFFFF]">
-                <div className="hero-spec-cell p-3 border-r border-white/10">
-                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
-                    {t.hero.specWidthLabel}
-                  </div>
-                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5 text-[#2CE3F6]">
-                    {t.hero.specWidthVal}
-                  </div>
-                </div>
-                <div className="hero-spec-cell p-3 border-r border-white/10">
-                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
-                    {t.hero.specFabricLabel}
-                  </div>
-                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
-                    {t.hero.specFabricVal}
-                  </div>
-                </div>
-                <div className="hero-spec-cell p-3">
-                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
-                    {t.hero.specWarrantyLabel}
-                  </div>
-                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
-                    {t.hero.specWarrantyVal}
                   </div>
                 </div>
               </div>
@@ -1434,6 +1394,57 @@ export function LandingClient({
                   <span>{lang === 'uz' ? 'Hisob bilan yozilish' : 'Заказать с этим расчётом'}</span>
                   <ArrowRight className="w-4 h-4" strokeWidth={1.6} />
                 </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Moved Optical Light Simulator & Key Production Specs */}
+          <div className="reveal-block grid grid-cols-1 lg:grid-cols-12 border border-[var(--border-hairline)] bg-[#0B0E14] text-[#FFFFFF]">
+            <div className="lg:col-span-8">
+              <HeroLightSimulator lang={lang} compact />
+            </div>
+            <div className="lg:col-span-4 flex flex-col justify-between p-6 border-t lg:border-t-0 lg:border-l border-[#232D3D] bg-[#0B0E14]">
+              <div className="space-y-2">
+                <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#2CE3F6]">
+                  OPTIC // STUDIO STAND
+                </div>
+                <h3 className="text-[18px] font-semibold text-[#FFFFFF]">
+                  {lang === 'uz'
+                    ? 'Kun-Tun yorug‘lik simulyatori'
+                    : 'Симулятор света День-Ночь'}
+                </h3>
+                <p className="text-[13px] text-[#94A3B8]">
+                  {lang === 'uz'
+                    ? 'Slayderni surib mato chiziqlarining yorug‘likni qanday to‘sishini tekshiring.'
+                    : 'Двигайте ползунок, чтобы проверить регулировку освещения от мягкого рассеивания до затемнения.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 border border-[#232D3D] bg-[#11161F] mt-5">
+                <div className="p-3 border-r border-[#232D3D]">
+                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                    {t.hero.specWidthLabel}
+                  </div>
+                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5 text-[#2CE3F6]">
+                    {t.hero.specWidthVal}
+                  </div>
+                </div>
+                <div className="p-3 border-r border-[#232D3D]">
+                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                    {t.hero.specFabricLabel}
+                  </div>
+                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
+                    {t.hero.specFabricVal}
+                  </div>
+                </div>
+                <div className="p-3">
+                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                    {t.hero.specWarrantyLabel}
+                  </div>
+                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
+                    {t.hero.specWarrantyVal}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
