@@ -1,5 +1,7 @@
 'use client';
 
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
   Bot,
@@ -8,17 +10,17 @@ import {
   Check,
   Clock,
   Info,
+  LayoutGrid,
   MapPin,
   Moon,
+  MoveHorizontal,
   Phone,
   Send,
   SlidersHorizontal,
   Sun,
 } from 'lucide-react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect, useRef, useState } from 'react';
-import type { ClientLanguage } from '@/db/schema';
+import type { ClientLanguage, MountType } from '@/db/schema';
 import type { CatalogSystemDTO } from '@/lib/catalog';
 import {
   DISTRICT_LABELS,
@@ -61,11 +63,20 @@ export function LandingClient({
   storeInfo,
 }: LandingClientProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const railSectionRef = useRef<HTMLElement>(null);
+  const railTrackRef = useRef<HTMLDivElement>(null);
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const mountStageRef = useRef<HTMLDivElement>(null);
+
   const [lang, setLang] = useState<ClientLanguage>('ru');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [days, setDays] = useState<DaySlotsResult[]>(initialDays);
   const [nearest, setNearest] = useState(initialNearest);
   const [assistantOpen, setAssistantOpen] = useState(false);
+
+  const [catalogView, setCatalogView] = useState<'rail' | 'grid'>('rail');
+  const [railProgress, setRailProgress] = useState(0);
+  const [activeMount, setActiveMount] = useState<MountType>('wall');
 
   const firstAvailableDay =
     initialDays.find((d) => !d.isDayClosed && d.slots.some((s) => s.isAvailable))?.date ||
@@ -119,12 +130,14 @@ export function LandingClient({
     }
   }, []);
 
-  // GSAP ScrollTrigger & Hero Motion Choreography (respects prefers-reduced-motion)
+  // Multi-stage GSAP Timeline + ScrollTrigger Pinned Horizontal Showcase + ContainerAnimation
   useEffect(() => {
     if (!rootRef.current) return;
     gsap.registerPlugin(ScrollTrigger);
 
     const mm = gsap.matchMedia();
+    let marqueeTween: gsap.core.Tween | null = null;
+
     const ctx = gsap.context(() => {
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         // 1. Hairline header scroll progress indicator
@@ -135,31 +148,51 @@ export function LandingClient({
             trigger: rootRef.current,
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.25,
+            scrub: 0.2,
           },
         });
 
-        // 2. Hero choreographed wave entrance (runs once, never blocks interaction)
+        // 2. Hero Master Timeline (6-slat shutter opening + staggered typography wave)
         const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
         heroTl
-          .from('.hero-eyebrow', { opacity: 0, x: -12, duration: 0.45 }, 0)
-          .from('.hero-title', { opacity: 0, y: 22, duration: 0.65 }, 0.04)
-          .from('.hero-subtitle', { opacity: 0, y: 16, duration: 0.55 }, 0.1)
-          .from(
-            '.hero-highlight',
-            { opacity: 0, y: 14, duration: 0.48, stagger: { amount: 0.16, from: 'start' } },
-            0.14
+          .addLabel('slats', 0)
+          .fromTo(
+            '.hero-shutter-slat',
+            { scaleY: 1 },
+            {
+              scaleY: 0,
+              duration: 0.56,
+              stagger: 0.055,
+              ease: 'power4.inOut',
+            },
+            'slats'
           )
-          .from('.hero-nearest', { opacity: 0, y: 10, duration: 0.45 }, 0.2)
-          .from('.hero-cta', { opacity: 0, y: 12, duration: 0.5 }, 0.22);
+          .from('.hero-coord-tag', { opacity: 0, x: -12, duration: 0.45 }, 'slats+=0.25')
+          .from('.hero-sim-dock', { opacity: 0, y: 16, duration: 0.5 }, 'slats+=0.28')
+          .addLabel('type', 0.05)
+          .from('.hero-eyebrow', { opacity: 0, x: -14, duration: 0.45 }, 'type')
+          .from('.hero-title', { opacity: 0, y: 26, duration: 0.65 }, 'type+=0.05')
+          .from('.hero-subtitle', { opacity: 0, y: 18, duration: 0.55 }, 'type+=0.12')
+          .from('.hero-nearest', { opacity: 0, y: 12, duration: 0.45 }, 'type+=0.18')
+          .from('.hero-cta', { opacity: 0, y: 12, duration: 0.5 }, 'type+=0.22')
+          .from(
+            '.hero-ribbon-item',
+            {
+              opacity: 0,
+              y: 18,
+              duration: 0.52,
+              stagger: { amount: 0.22, from: 'start' },
+            },
+            0.24
+          );
 
-        // 3. Hero photo subtle scrub parallax
+        // 3. Hero photo scrubbed depth parallax
         gsap.fromTo(
           '.hero-photo-parallax',
-          { scale: 1.07, yPercent: -3 },
+          { scale: 1.08, yPercent: -3 },
           {
             scale: 1,
-            yPercent: 4,
+            yPercent: 5,
             ease: 'none',
             scrollTrigger: {
               trigger: '.hero-section',
@@ -170,56 +203,99 @@ export function LandingClient({
           }
         );
 
-        // 4. Batched catalog card reveal
-        ScrollTrigger.batch('.catalog-card', {
-          interval: 0.08,
-          batchMax: 3,
-          once: true,
-          start: 'top 90%',
-          onEnter: (batch) => {
-            gsap.fromTo(
-              batch,
-              { opacity: 0, y: 24 },
-              {
-                opacity: 1,
-                y: 0,
-                duration: 0.55,
-                ease: 'power3.out',
-                stagger: 0.07,
-                overwrite: true,
-              }
-            );
-          },
+        // 4. Infinite architectural ticker marquee
+        if (marqueeRef.current) {
+          marqueeTween = gsap.to(marqueeRef.current, {
+            xPercent: -50,
+            duration: 28,
+            ease: 'none',
+            repeat: -1,
+          });
+        }
+
+        // 5. Desktop Pinned Horizontal Showcase (when catalogView === 'rail' & >= 1024px)
+        mm.add('(min-width: 1024px)', () => {
+          if (catalogView === 'rail' && railSectionRef.current && railTrackRef.current) {
+            const track = railTrackRef.current;
+            const wrapper = railSectionRef.current;
+
+            const getScrollDist = () => Math.max(0, track.scrollWidth - wrapper.clientWidth + 48);
+
+            const horizontalTween = gsap.to(track, {
+              x: () => -getScrollDist(),
+              ease: 'none', // Required for containerAnimation sync
+              scrollTrigger: {
+                trigger: wrapper,
+                pin: true,
+                scrub: 0.75,
+                invalidateOnRefresh: true,
+                start: 'top 64px',
+                end: () => `+=${Math.max(400, getScrollDist())}`,
+                onUpdate: (self) => {
+                  setRailProgress(self.progress);
+                },
+              },
+            });
+
+            // Nested containerAnimation parallax on every horizontal card image
+            gsap.utils.toArray<HTMLElement>('.rail-card-photo').forEach((img) => {
+              gsap.fromTo(
+                img,
+                { xPercent: -5, scale: 1.08 },
+                {
+                  xPercent: 5,
+                  scale: 1.02,
+                  ease: 'none',
+                  scrollTrigger: {
+                    containerAnimation: horizontalTween,
+                    trigger: img.closest('.rail-card') || img,
+                    start: 'left right',
+                    end: 'right left',
+                    scrub: true,
+                  },
+                }
+              );
+            });
+          } else {
+            ScrollTrigger.batch('.catalog-card', {
+              interval: 0.08,
+              batchMax: 3,
+              once: true,
+              start: 'top 90%',
+              onEnter: (batch) => {
+                gsap.fromTo(
+                  batch,
+                  { opacity: 0, y: 24 },
+                  { opacity: 1, y: 0, duration: 0.52, ease: 'power3.out', stagger: 0.07 }
+                );
+              },
+            });
+          }
         });
 
-        // 5. Mounting schematics wave entrance
-        ScrollTrigger.batch('.mount-card', {
-          interval: 0.08,
-          batchMax: 4,
-          once: true,
-          start: 'top 88%',
-          onEnter: (batch) => {
-            gsap.fromTo(
-              batch,
-              { opacity: 0, y: 22 },
-              {
-                opacity: 1,
-                y: 0,
-                duration: 0.52,
-                ease: 'power3.out',
-                stagger: 0.08,
-                overwrite: true,
-              }
-            );
-          },
+        // Mobile & Tablet Catalog batch reveal (no horizontal pin)
+        mm.add('(max-width: 1023px)', () => {
+          ScrollTrigger.batch('.catalog-card', {
+            interval: 0.08,
+            batchMax: 2,
+            once: true,
+            start: 'top 90%',
+            onEnter: (batch) => {
+              gsap.fromTo(
+                batch,
+                { opacity: 0, y: 22 },
+                { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.07 }
+              );
+            },
+          });
         });
 
-        // 6. Section headers & calculator reveal
+        // 6. Scroll reveal blocks
         gsap.utils.toArray<HTMLElement>('.reveal-block').forEach((el) => {
           gsap.from(el, {
             opacity: 0,
-            y: 20,
-            duration: 0.58,
+            y: 24,
+            duration: 0.6,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
@@ -232,11 +308,54 @@ export function LandingClient({
       });
     }, rootRef);
 
+    const handleMarqueeEnter = () => marqueeTween?.timeScale(0.3);
+    const handleMarqueeLeave = () => marqueeTween?.timeScale(1);
+    const marqueeNode = marqueeRef.current?.parentElement;
+    marqueeNode?.addEventListener('mouseenter', handleMarqueeEnter);
+    marqueeNode?.addEventListener('mouseleave', handleMarqueeLeave);
+
     return () => {
+      marqueeNode?.removeEventListener('mouseenter', handleMarqueeEnter);
+      marqueeNode?.removeEventListener('mouseleave', handleMarqueeLeave);
       ctx.revert();
       mm.revert();
     };
-  }, []);
+  }, [catalogView]);
+
+  // Animate architectural blueprint SVG lines whenever activeMount changes
+  useEffect(() => {
+    if (!mountStageRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = gsap.context(() => {
+      const lines = mountStageRef.current?.querySelectorAll<SVGGeometryElement>('.mount-draw-line');
+      if (lines && lines.length > 0) {
+        lines.forEach((el) => {
+          try {
+            const len = el.getTotalLength();
+            gsap.set(el, { strokeDasharray: len, strokeDashoffset: len });
+          } catch {
+            // Skip elements without geometry length
+          }
+        });
+        gsap.to(lines, {
+          strokeDashoffset: 0,
+          duration: 0.65,
+          stagger: 0.04,
+          ease: 'power2.out',
+          clearProps: 'strokeDasharray,strokeDashoffset',
+        });
+      }
+      gsap.from('.mount-draw-fill', {
+        scaleX: 0,
+        transformOrigin: 'left center',
+        duration: 0.45,
+        ease: 'power3.out',
+      });
+    }, mountStageRef);
+
+    return () => ctx.revert();
+  }, [activeMount]);
 
   function switchLanguage(next: ClientLanguage) {
     setLang(next);
@@ -253,6 +372,13 @@ export function LandingClient({
 
   const t = LANDING_COPY[lang];
   const currentDayData = days.find((d) => d.date === selectedDate);
+  const totalGalleryCards = initialCatalogSystems.length + 2;
+  const activeRailNumber = Math.min(
+    totalGalleryCards,
+    Math.max(1, Math.round(railProgress * (totalGalleryCards - 1)) + 1)
+  );
+  const currentMountItem =
+    t.mounting.items.find((m) => m.id === activeMount) || t.mounting.items[0];
 
   const selectedCalcSys =
     initialCatalogSystems.find((s) => s.id === calcSystemId) || initialCatalogSystems[0];
@@ -269,17 +395,13 @@ export function LandingClient({
   function handleApplyCalcToBooking() {
     if (!selectedCalcSys) return;
     setProductInterest(selectedCalcSys.id);
-    const estText =
-      estimatedTotalUzs > 0
-        ? ` (~${formatUzs(estimatedTotalUzs)})`
-        : '';
+    const estText = estimatedTotalUzs > 0 ? ` (~${formatUzs(estimatedTotalUzs)})` : '';
     const noteText =
       lang === 'uz'
         ? `Onlayn hisob: ${selectedCalcSys.title.uz}, ${parsedW}×${parsedH} sm, ${parsedQty} dona${estText}`
         : `Расчёт: ${selectedCalcSys.title.ru}, ${parsedW}×${parsedH} см, ${parsedQty} шт.${estText}`;
     setClientNote(noteText);
-    const bookingEl = document.getElementById('booking');
-    bookingEl?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   async function refreshSlots(focusDate?: string) {
@@ -313,10 +435,7 @@ export function LandingClient({
 
   function handleChooseSystem(systemId: string) {
     setProductInterest(systemId);
-    const el = document.getElementById('booking');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   async function handleSubmitBooking(e: React.FormEvent) {
@@ -352,7 +471,6 @@ export function LandingClient({
         bookingId?: number;
         visitDate?: string;
         timeSlot?: string;
-        specialistName?: string | null;
         telegramDeeplink?: string;
         error?: string;
       };
@@ -388,11 +506,130 @@ export function LandingClient({
 
   const botUrl = `https://t.me/${botUsername}`;
 
+  const marqueeItems =
+    lang === 'uz'
+      ? [
+          'O‘Z ISHLAB CHIQARISHIMIZ',
+          'TOSHKENT',
+          '24 SOAT ICHIDA TASHRIF',
+          '1–4 KUNDA TAYYORLASH',
+          'KOMBO KUN-TUN',
+          'ROLLO • TYUL • PLISSE',
+          'MEXANIZMLARGA 24 OY KAFOLAT',
+        ]
+      : [
+          'СОБСТВЕННОЕ ПРОИЗВОДСТВО',
+          'ТАШКЕНТ',
+          'ВЫЕЗД ЗА 24 ЧАСА',
+          'ИЗГОТОВЛЕНИЕ 1–4 ДНЯ',
+          'КОМБО ДЕНЬ-НОЧЬ',
+          'РОЛЛО • ТЮЛЬ • ПЛИССЕ',
+          'ГАРАНТИЯ 24 МЕСЯЦА',
+        ];
+
+  function renderSystemCard(sys: CatalogSystemDTO, variant: 'rail' | 'grid') {
+    const isSelected = productInterest === sys.id;
+    const isRail = variant === 'rail';
+    return (
+      <article
+        key={sys.id}
+        className={`${
+          isRail
+            ? 'rail-card shrink-0 w-[85vw] sm:w-[390px] lg:w-[410px] border-r border-[var(--border-hairline)]'
+            : 'catalog-card border-b border-r border-[var(--border-hairline)]'
+        } card-hover-lift flex flex-col justify-between bg-[var(--bg-surface)]`}
+      >
+        <div>
+          <div className="px-5 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between bg-[var(--bg-canvas)]">
+            <span className="font-mono-tabular text-[12px] font-semibold text-[var(--accent-brand)]">
+              SYS // {sys.index}
+            </span>
+            <span className="font-mono-tabular text-[12px] font-semibold text-[var(--text-primary)]">
+              {sys.priceLabel
+                ? sys.priceLabel[lang]
+                : `${t.catalog.fromPrefix}${formatUzs(sys.pricePerSqmUzs).replace(' UZS', '')} ${t.catalog.priceSuffix}`}
+            </span>
+          </div>
+
+          <div className="h-48 sm:h-52 overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+            <img
+              src={sys.image}
+              alt={sys.title[lang]}
+              className={`${isRail ? 'rail-card-photo' : 'card-photo-zoom'} w-full h-full object-cover`}
+            />
+          </div>
+
+          <div className="p-5 space-y-3">
+            <h3 className="text-[18px] font-semibold tracking-[-0.015em]">{sys.title[lang]}</h3>
+            <p className="text-[14px] text-[var(--text-secondary)] leading-[1.5] line-clamp-2">
+              {sys.subtitle[lang]}
+            </p>
+
+            <div className="grid grid-cols-2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+              <div className="p-2.5 border-r border-[var(--border-hairline)]">
+                <div className="text-[11px] text-[var(--text-secondary)]">
+                  {t.catalog.lightLabel}
+                </div>
+                <div className="font-mono-tabular text-[13px] font-semibold mt-0.5">
+                  {sys.lightTransmission}
+                </div>
+              </div>
+              <div className="p-2.5">
+                <div className="text-[11px] text-[var(--text-secondary)]">
+                  {t.catalog.widthLabel}
+                </div>
+                <div className="font-mono-tabular text-[13px] font-semibold mt-0.5">
+                  {sys.widthRange}
+                </div>
+              </div>
+            </div>
+
+            <ul className="space-y-1 pt-1">
+              {sys.specs[lang].slice(0, 3).map((sp) => (
+                <li
+                  key={sp}
+                  className="text-[13px] text-[var(--text-secondary)] flex items-start gap-2"
+                >
+                  <span className="font-mono-tabular text-[var(--accent-brand)]">—</span>
+                  <span>{sp}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="p-5 pt-0">
+          <button
+            type="button"
+            onClick={() => handleChooseSystem(sys.id)}
+            className={`btn-tactile w-full h-10 text-[13px] font-medium rounded-[2px] border flex items-center justify-center gap-2 cursor-pointer ${
+              isSelected
+                ? 'bg-[var(--bg-invert)] text-[var(--text-invert)] border-[var(--border-strong)]'
+                : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] hover:border-[var(--accent-brand)]'
+            }`}
+          >
+            {isSelected ? (
+              <>
+                <Check className="w-4 h-4" strokeWidth={1.5} />
+                {t.catalog.selectedBtn}
+              </>
+            ) : (
+              <>
+                {t.catalog.selectBtn}
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </>
+            )}
+          </button>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <div ref={rootRef} className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Header (64px, 1px bottom border + scrubbed scroll bar) */}
+      {/* Sticky Header + Scroll Progress Hairline */}
       <header className="sticky top-0 z-40 h-16 bg-[var(--bg-canvas)]/92 backdrop-blur-md border-b border-[var(--border-hairline)]">
-        <div className="max-w-[1320px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="max-w-[1380px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <a href="#" className="inline-flex items-center shrink-0">
             <img
               src={theme === 'dark' ? '/images/logo-dark.png' : '/images/logo-light.png'}
@@ -404,6 +641,9 @@ export function LandingClient({
           <nav className="hidden md:flex items-center gap-7 text-[14px] font-medium text-[var(--text-secondary)]">
             <a href="#systems" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
               {t.nav.systems}
+            </a>
+            <a href="#calculator" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
+              {lang === 'uz' ? 'Kalkulyator' : 'Калькулятор'}
             </a>
             <a href="#mounting" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
               {t.nav.mounting}
@@ -417,21 +657,11 @@ export function LandingClient({
           </nav>
 
           <div className="flex items-center gap-2.5">
-            {/* Light / Dark Theme Switcher */}
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={
-                lang === 'uz'
-                  ? theme === 'dark'
-                    ? 'Yorug‘ mavzu'
-                    : 'Tungi mavzu'
-                  : theme === 'dark'
-                    ? 'Светлая тема'
-                    : 'Тёмная тема'
-              }
-              className="w-9 h-8 flex items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] rounded-[2px] cursor-pointer transition-colors"
+              className="btn-tactile w-9 h-8 flex items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] rounded-[2px] cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4" strokeWidth={1.5} />
@@ -440,7 +670,6 @@ export function LandingClient({
               )}
             </button>
 
-            {/* Language Switcher RU / UZ */}
             <div className="relative flex items-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] rounded-[2px]">
               <button
                 type="button"
@@ -475,330 +704,364 @@ export function LandingClient({
             </a>
           </div>
         </div>
-        {/* Precision scroll progress hairline */}
         <div
           aria-hidden="true"
           className="scroll-progress-bar h-[2px] w-full bg-[var(--accent-logo)] origin-left scale-x-0"
         />
       </header>
 
-      {/* Hero (Asymmetric split 7 / 5) */}
+      {/* Inverted Asymmetric Architectural Hero (Visual-Left 5 cols + Monumental-Type-Right 7 cols + 4-Col Full-Width Bottom Ribbon) */}
       <section className="hero-section border-b border-[var(--border-hairline)]">
-        <div className="max-w-[1320px] mx-auto grid grid-cols-1 lg:grid-cols-12">
-          {/* Left 7 cols */}
-          <div className="lg:col-span-7 px-4 sm:px-6 py-10 lg:py-14 lg:border-r border-[var(--border-hairline)] flex flex-col justify-between gap-7">
-            <div className="space-y-5">
-              <div className="hero-eyebrow inline-flex items-center gap-2 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] uppercase text-[var(--accent-brand)]">
-                <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
-                {t.hero.eyebrow}
-              </div>
-
-              <h1
-                className="hero-title font-semibold text-[var(--text-primary)] tracking-[-0.03em]"
-                style={{ fontSize: 'clamp(1.85rem, 3.1vw, 2.85rem)', lineHeight: 1.08 }}
-              >
-                {t.hero.title}
-              </h1>
-
-              <p className="hero-subtitle text-[15px] sm:text-[16px] text-[var(--text-secondary)] max-w-[640px] leading-[1.6]">
-                {t.hero.subtitle}
-              </p>
-
-              {/* Key advantages 2x2 grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]">
-                {t.hero.highlights.map((item) => (
-                  <div
-                    key={item.title}
-                    className="hero-highlight p-3.5 bg-[var(--bg-surface)] flex items-start gap-2.5"
-                  >
-                    <Check
-                      className="w-4 h-4 text-[var(--accent-brand)] shrink-0 mt-0.5"
-                      strokeWidth={2}
-                    />
-                    <div className="text-[13px] leading-[1.45]">
-                      <span className="font-semibold text-[var(--text-primary)]">
-                        {item.title}
-                      </span>{' '}
-                      <span className="text-[var(--text-secondary)]">— {item.desc}</span>
-                    </div>
+        <div className="max-w-[1380px] mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Left 5 cols: Optical Day-Night Stage + Black Spec Bar */}
+            <div className="lg:col-span-5 bg-[#0B0E14] flex flex-col lg:border-r border-[var(--border-hairline)] order-2 lg:order-1">
+              <HeroLightSimulator lang={lang} />
+              <div className="grid grid-cols-3 border-t border-[#232D3D] bg-[#0B0E14] text-[#FFFFFF]">
+                <div className="p-3.5 border-r border-[#232D3D]">
+                  <div className="text-[11px] text-[#94A3B8]">{t.hero.specWidthLabel}</div>
+                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5 text-[#2CE3F6]">
+                    {t.hero.specWidthVal}
                   </div>
-                ))}
-              </div>
-
-              {/* Live DB nearest slot indicator */}
-              <div className="hero-nearest inline-flex items-center gap-2.5 px-3.5 py-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[2px]">
-                <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
-                <span className="text-[13px] text-[var(--text-secondary)]">
-                  {t.hero.nearestPrefix}
-                </span>
-                <span className="font-mono-tabular text-[13px] font-semibold text-[var(--text-primary)]">
-                  {nearest
-                    ? `${formatDateShort(nearest.date, lang)} · ${nearest.timeSlot.replace('-', '–')}`
-                    : t.hero.nearestFallback}
-                </span>
+                </div>
+                <div className="p-3.5 border-r border-[#232D3D]">
+                  <div className="text-[11px] text-[#94A3B8]">{t.hero.specFabricLabel}</div>
+                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
+                    {t.hero.specFabricVal}
+                  </div>
+                </div>
+                <div className="p-3.5">
+                  <div className="text-[11px] text-[#94A3B8]">{t.hero.specWarrantyLabel}</div>
+                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
+                    {t.hero.specWarrantyVal}
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="hero-cta space-y-3 pt-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href="#booking"
-                  className="btn-tactile h-11 px-6 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-2"
+            {/* Right 7 cols: Monumental Studio Typography + CTAs */}
+            <div className="lg:col-span-7 px-4 sm:px-8 lg:px-10 py-10 lg:py-14 flex flex-col justify-between gap-8 order-1 lg:order-2 bg-[var(--bg-surface)]">
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="hero-eyebrow inline-flex items-center gap-2 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] uppercase text-[var(--accent-brand)]">
+                    <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
+                    {t.hero.eyebrow}
+                  </div>
+                  <div className="hero-nearest inline-flex items-center gap-2 px-3 py-1.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px]">
+                    <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
+                    <span className="text-[12px] text-[var(--text-secondary)]">
+                      {t.hero.nearestPrefix}
+                    </span>
+                    <span className="font-mono-tabular text-[12px] font-semibold text-[var(--text-primary)]">
+                      {nearest
+                        ? `${formatDateShort(nearest.date, lang)} · ${nearest.timeSlot.replace('-', '–')}`
+                        : t.hero.nearestFallback}
+                    </span>
+                  </div>
+                </div>
+
+                <h1
+                  className="hero-title font-semibold text-[var(--text-primary)] tracking-[-0.03em]"
+                  style={{ fontSize: 'clamp(1.95rem, 3.4vw, 3.25rem)', lineHeight: 1.06 }}
                 >
-                  <CalendarCheck className="w-4 h-4" strokeWidth={1.5} />
-                  {t.hero.ctaPrimary}
-                </a>
-                <a
-                  href="#calculator"
-                  className="btn-tactile h-11 px-5 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-2"
-                >
-                  <Calculator className="w-4 h-4" strokeWidth={1.5} />
-                  {t.hero.ctaSecondary}
-                </a>
+                  {t.hero.title}
+                </h1>
+
+                <p className="hero-subtitle text-[15px] sm:text-[17px] text-[var(--text-secondary)] max-w-[650px] leading-[1.6]">
+                  {t.hero.subtitle}
+                </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 text-[12px] text-[var(--text-secondary)]">
-                <button
-                  type="button"
-                  onClick={() => setAssistantOpen(true)}
-                  className="inline-flex items-center gap-1.5 hover:text-[var(--accent-brand)] transition-colors cursor-pointer"
-                >
-                  <Bot className="w-3.5 h-3.5 text-[var(--accent-brand)]" strokeWidth={1.5} />
-                  {lang === 'uz' ? 'Yordamchi orqali tez tanlash' : 'Быстрый подбор с ассистентом'}
-                </button>
-                <span className="text-[var(--border-hairline)]">|</span>
-                <a
-                  href={botUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 hover:text-[var(--accent-brand)] transition-colors"
-                >
-                  <Send className="w-3.5 h-3.5 text-[var(--accent-brand)]" strokeWidth={1.5} />
-                  {lang === 'uz' ? 'Telegram orqali yozilish' : 'Записаться в Telegram'}
-                </a>
+              <div className="hero-cta space-y-4 pt-2 border-t border-[var(--border-hairline)]">
+                <div className="flex flex-wrap items-center gap-3">
+                  <a
+                    href="#booking"
+                    className="btn-tactile h-12 px-6 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-2"
+                  >
+                    <CalendarCheck className="w-4 h-4" strokeWidth={1.5} />
+                    {t.hero.ctaPrimary}
+                  </a>
+                  <a
+                    href="#calculator"
+                    className="btn-tactile h-12 px-5 bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-[var(--text-primary)] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-2"
+                  >
+                    <Calculator className="w-4 h-4" strokeWidth={1.5} />
+                    {t.hero.ctaSecondary}
+                  </a>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 text-[12px] text-[var(--text-secondary)]">
+                  <button
+                    type="button"
+                    onClick={() => setAssistantOpen(true)}
+                    className="inline-flex items-center gap-1.5 hover:text-[var(--accent-brand)] transition-colors cursor-pointer"
+                  >
+                    <Bot className="w-3.5 h-3.5 text-[var(--accent-brand)]" strokeWidth={1.5} />
+                    {lang === 'uz' ? 'Yordamchi orqali tez tanlash' : 'Быстрый подбор с ассистентом'}
+                  </button>
+                  <span className="text-[var(--border-hairline)]">|</span>
+                  <a
+                    href={botUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-[var(--accent-brand)] transition-colors"
+                  >
+                    <Send className="w-3.5 h-3.5 text-[var(--accent-brand)]" strokeWidth={1.5} />
+                    {lang === 'uz' ? 'Telegram orqali yozilish' : 'Записаться в Telegram'}
+                  </a>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Right 5 cols: Interactive Day-Night Architectural Showcase + specs bar */}
-          <div className="lg:col-span-5 bg-[var(--bg-surface)] flex flex-col">
-            <HeroLightSimulator lang={lang} />
-            <div className="grid grid-cols-3 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-              <div className="p-3.5 border-r border-[var(--border-hairline)]">
-                <div className="text-[11px] text-[var(--text-secondary)]">
-                  {t.hero.specWidthLabel}
+          {/* Full-Span 4-Column Horizontal Advantage Ribbon */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+            {t.hero.highlights.map((item, idx) => (
+              <div
+                key={item.title}
+                className="hero-ribbon-item p-5 border-b sm:border-b-0 sm:border-r last:border-r-0 border-[var(--border-hairline)] flex flex-col justify-between gap-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tabular text-[11px] font-semibold text-[var(--accent-brand)]">
+                    0{idx + 1}
+                  </span>
+                  <Check className="w-4 h-4 text-[var(--accent-logo)]" strokeWidth={2} />
                 </div>
-                <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
-                  {t.hero.specWidthVal}
-                </div>
-              </div>
-              <div className="p-3.5 border-r border-[var(--border-hairline)]">
-                <div className="text-[11px] text-[var(--text-secondary)]">
-                  {t.hero.specFabricLabel}
-                </div>
-                <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
-                  {t.hero.specFabricVal}
+                <div className="text-[14px] leading-[1.45]">
+                  <div className="font-semibold text-[var(--text-primary)]">{item.title}</div>
+                  <p className="text-[13px] text-[var(--text-secondary)] mt-1">{item.desc}</p>
                 </div>
               </div>
-              <div className="p-3.5">
-                <div className="text-[11px] text-[var(--text-secondary)]">
-                  {t.hero.specWarrantyLabel}
-                </div>
-                <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
-                  {t.hero.specWarrantyVal}
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Section 01 / 04: Catalog of Systems */}
-      <section id="systems" className="border-b border-[var(--border-hairline)]">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
+      {/* Infinite Black Studio Ticker Band */}
+      <div className="bg-[#0B0E14] text-[#FFFFFF] border-b border-[#232D3D] overflow-hidden py-3 select-none">
+        <div ref={marqueeRef} className="flex w-max whitespace-nowrap will-change-transform">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex items-center">
+              {marqueeItems.map((txt, i) => (
+                <div key={`${dup}-${i}`} className="inline-flex items-center">
+                  <span className="font-mono-tabular text-[12px] tracking-[0.12em] uppercase px-5 text-[#E2E8F0]">
+                    {txt}
+                  </span>
+                  <span className="w-1.5 h-1.5 bg-[#2CE3F6] inline-block" />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Section 01 / 04: Pinned Horizontal Architectural Showcase (Desktop) + Switchable Grid */}
+      <section
+        id="systems"
+        ref={railSectionRef}
+        className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] overflow-hidden"
+      >
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-10 lg:pt-12 pb-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
                 {t.catalog.sectionIndex}
               </div>
-              <h2 className="text-[32px] font-semibold tracking-[-0.025em] mt-1">
+              <h2 className="text-[30px] sm:text-[34px] font-semibold tracking-[-0.025em] mt-1">
                 {t.catalog.title}
               </h2>
             </div>
-            <p className="text-[15px] text-[var(--text-secondary)] max-w-[460px]">
-              {t.catalog.subtitle}
-            </p>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-r border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            {initialCatalogSystems.map((sys) => {
-              const isSelected = productInterest === sys.id;
-              return (
-                <article
-                  key={sys.id}
-                  className="catalog-card card-hover-lift border-b border-r border-[var(--border-hairline)] flex flex-col justify-between bg-[var(--bg-surface)]"
+            <div className="flex flex-wrap items-center gap-3">
+              {catalogView === 'rail' && (
+                <div className="hidden lg:flex items-center gap-3 px-3.5 py-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[2px]">
+                  <span className="font-mono-tabular text-[12px] font-semibold text-[var(--accent-brand)]">
+                    {String(activeRailNumber).padStart(2, '0')} / {String(totalGalleryCards).padStart(2, '0')}
+                  </span>
+                  <div className="w-24 h-1.5 bg-[var(--bg-subtle)] overflow-hidden">
+                    <div
+                      className="h-full bg-[var(--accent-logo)] transition-[width] duration-75"
+                      style={{ width: `${Math.max(8, Math.round(railProgress * 100))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCatalogView((v) => (v === 'rail' ? 'grid' : 'rail'));
+                  window.setTimeout(() => ScrollTrigger.refresh(), 80);
+                }}
+                className="btn-tactile hidden lg:inline-flex items-center gap-2 h-9 px-3.5 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[12px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] cursor-pointer"
+              >
+                {catalogView === 'rail' ? (
+                  <>
+                    <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    {lang === 'uz' ? 'Katak ko‘rinishi' : 'Показать сеткой'}
+                  </>
+                ) : (
+                  <>
+                    <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    {lang === 'uz' ? 'Gorizontal galereya' : 'Горизонтальная галерея'}
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Horizontal Pinned Rail View */}
+        {catalogView === 'rail' ? (
+          <>
+            <div className="hidden lg:block pb-10">
+              <div
+                ref={railTrackRef}
+                className="flex border-t border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] will-change-transform pl-6"
+              >
+                {initialCatalogSystems.map((sys) => renderSystemCard(sys, 'rail'))}
+
+                {/* SYS // 11 Consultation */}
+                <div className="rail-card card-hover-lift shrink-0 w-[390px] border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-6 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <div className="font-mono-tabular text-[12px] text-[var(--text-secondary)]">
+                      SYS // 11
+                    </div>
+                    <SlidersHorizontal
+                      className="w-6 h-6 text-[var(--text-primary)]"
+                      strokeWidth={1.5}
+                    />
+                    <h3 className="text-[18px] font-semibold">{t.booking.consultationOption}</h3>
+                    <p className="text-[14px] text-[var(--text-secondary)]">
+                      {lang === 'uz'
+                        ? "Qaysi tizim derazangizga mos kelishini bilmasangiz, muhandis barcha turlardagi namunalarni olib keladi."
+                        : 'Не уверены, какая система подойдет под ваши створки и откосы? Мастер привезет образцы всех систем на месте.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleChooseSystem('consultation')}
+                    className="btn-tactile mt-6 w-full h-10 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] cursor-pointer"
+                  >
+                    {t.catalog.selectBtn}
+                  </button>
+                </div>
+
+                {/* SYS // 12 Assistant */}
+                <div className="rail-card card-hover-lift shrink-0 w-[390px] border-r border-[var(--border-hairline)] bg-[#0B0E14] text-[#FFFFFF] p-6 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <div className="font-mono-tabular text-[12px] text-[#2CE3F6]">SYS // 12</div>
+                    <Bot className="w-6 h-6 text-[#2CE3F6]" strokeWidth={1.5} />
+                    <h3 className="text-[18px] font-semibold">
+                      {lang === 'uz' ? 'Assistent bilan tanlash' : 'Подбор через ассистента'}
+                    </h3>
+                    <p className="text-[14px] text-[#94A3B8]">
+                      {lang === 'uz'
+                        ? 'Tuman va tizimni yozishma orqali tanlang — bir daqiqada bo‘sh vaqtni band qilamiz.'
+                        : 'Напишите нужную систему и район — ассистент подскажет ориентир цены по прайсу и сразу запишет на замер.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAssistantOpen(true)}
+                    className="btn-tactile mt-6 w-full h-10 bg-[#14A9CE] text-[#0B0E14] text-[13px] font-semibold rounded-[2px] hover:bg-[#2CE3F6] cursor-pointer"
+                  >
+                    {lang === 'uz' ? 'Assistentni ochish' : 'Открыть ассистента'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile & Tablet Responsive Grid Fallback */}
+            <div className="lg:hidden max-w-[1380px] mx-auto px-4 sm:px-6 pb-10">
+              <div className="grid grid-cols-1 md:grid-cols-2 border-l border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+                {initialCatalogSystems.map((sys) => renderSystemCard(sys, 'grid'))}
+              </div>
+            </div>
+          </>
+        ) : (
+          /* Desktop Full Grid Mode */
+          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pb-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+              {initialCatalogSystems.map((sys) => renderSystemCard(sys, 'grid'))}
+
+              <div className="catalog-card card-hover-lift border-b border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-6 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="font-mono-tabular text-[12px] text-[var(--text-secondary)]">
+                    SYS // 11
+                  </div>
+                  <SlidersHorizontal
+                    className="w-6 h-6 text-[var(--text-primary)]"
+                    strokeWidth={1.5}
+                  />
+                  <h3 className="text-[18px] font-semibold">{t.booking.consultationOption}</h3>
+                  <p className="text-[14px] text-[var(--text-secondary)]">
+                    {lang === 'uz'
+                      ? "Qaysi tizim derazangizga mos kelishini bilmasangiz, muhandis barcha turlardagi namunalarni olib keladi."
+                      : 'Не уверены, какая система подойдет под ваши створки и откосы? Мастер привезет образцы всех систем на месте.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleChooseSystem('consultation')}
+                  className="btn-tactile mt-6 w-full h-10 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] cursor-pointer"
                 >
-                  <div>
-                    <div className="px-5 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between bg-[var(--bg-canvas)]">
-                      <span className="font-mono-tabular text-[12px] font-semibold text-[var(--text-secondary)]">
-                        SYS // {sys.index}
-                      </span>
-                      <span className="font-mono-tabular text-[12px] font-semibold text-[var(--text-primary)]">
-                        {sys.priceLabel
-                          ? sys.priceLabel[lang]
-                          : `${t.catalog.fromPrefix}${formatUzs(sys.pricePerSqmUzs).replace(' UZS', '')} ${t.catalog.priceSuffix}`}
-                      </span>
-                    </div>
-
-                    <div className="h-52 overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
-                      <img
-                        src={sys.image}
-                        alt={sys.title[lang]}
-                        className="card-photo-zoom w-full h-full object-cover"
-                      />
-                    </div>
-
-                    <div className="p-5 space-y-3">
-                      <h3 className="text-[18px] font-semibold tracking-[-0.015em]">
-                        {sys.title[lang]}
-                      </h3>
-                      <p className="text-[14px] text-[var(--text-secondary)] leading-[1.5]">
-                        {sys.subtitle[lang]}
-                      </p>
-
-                      <div className="grid grid-cols-2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-                        <div className="p-2.5 border-r border-[var(--border-hairline)]">
-                          <div className="text-[11px] text-[var(--text-secondary)]">
-                            {t.catalog.lightLabel}
-                          </div>
-                          <div className="font-mono-tabular text-[13px] font-semibold mt-0.5">
-                            {sys.lightTransmission}
-                          </div>
-                        </div>
-                        <div className="p-2.5">
-                          <div className="text-[11px] text-[var(--text-secondary)]">
-                            {t.catalog.widthLabel}
-                          </div>
-                          <div className="font-mono-tabular text-[13px] font-semibold mt-0.5">
-                            {sys.widthRange}
-                          </div>
-                        </div>
-                      </div>
-
-                      <ul className="space-y-1 pt-1">
-                        {sys.specs[lang].map((sp) => (
-                          <li
-                            key={sp}
-                            className="text-[13px] text-[var(--text-secondary)] flex items-start gap-2"
-                          >
-                            <span className="font-mono-tabular text-[var(--accent-brand)]">—</span>
-                            <span>{sp}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="p-5 pt-0">
-                    <button
-                      type="button"
-                      onClick={() => handleChooseSystem(sys.id)}
-                      className={`w-full h-10 text-[13px] font-medium rounded-[2px] border transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-                        isSelected
-                          ? 'bg-[var(--bg-invert)] text-[var(--text-invert)] border-[var(--border-strong)]'
-                          : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] hover:border-[var(--accent-brand)]'
-                      }`}
-                    >
-                      {isSelected ? (
-                        <>
-                          <Check className="w-4 h-4" strokeWidth={1.5} />
-                          {t.catalog.selectedBtn}
-                        </>
-                      ) : (
-                        <>
-                          {t.catalog.selectBtn}
-                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-
-            {/* Engineering Consultation 11th grid cell */}
-            <div className="border-b border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-6 flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="font-mono-tabular text-[12px] text-[var(--text-secondary)]">
-                  SYS // 11
-                </div>
-                <SlidersHorizontal
-                  className="w-6 h-6 text-[var(--text-primary)]"
-                  strokeWidth={1.5}
-                />
-                <h3 className="text-[18px] font-semibold">{t.booking.consultationOption}</h3>
-                <p className="text-[14px] text-[var(--text-secondary)]">
-                  {lang === 'uz'
-                    ? "Qaysi tizim derazangizga mos kelishini bilmasangiz, muhandis barcha turlardagi namunalarni olib keladi."
-                    : 'Не уверены, какая система подойдет под ваши створки и откосы? Мастер привезет образцы всех систем на месте.'}
-                </p>
+                  {t.catalog.selectBtn}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => handleChooseSystem('consultation')}
-                className="mt-6 w-full h-10 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] transition-colors cursor-pointer"
-              >
-                {t.catalog.selectBtn}
-              </button>
-            </div>
 
-            {/* Designer & Assistant 12th grid cell */}
-            <div className="catalog-card card-hover-lift border-b border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)]">
-                  SYS // 12
+              <div className="catalog-card card-hover-lift border-b border-r border-[var(--border-hairline)] bg-[#0B0E14] text-[#FFFFFF] p-6 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="font-mono-tabular text-[12px] text-[#2CE3F6]">SYS // 12</div>
+                  <Bot className="w-6 h-6 text-[#2CE3F6]" strokeWidth={1.5} />
+                  <h3 className="text-[18px] font-semibold">
+                    {lang === 'uz' ? 'Assistent bilan tanlash' : 'Подбор через ассистента'}
+                  </h3>
+                  <p className="text-[14px] text-[#94A3B8]">
+                    {lang === 'uz'
+                      ? 'Tuman va tizimni yozishma orqali tanlang — bir daqiqada bo‘sh vaqtni band qilamiz.'
+                      : 'Напишите нужную систему и район — ассистент подскажет ориентир цены по прайсу и сразу запишет на замер.'}
+                  </p>
                 </div>
-                <Bot className="w-6 h-6 text-[var(--accent-brand)]" strokeWidth={1.5} />
-                <h3 className="text-[18px] font-semibold">
-                  {lang === 'uz' ? 'Assistent bilan tanlash' : 'Подбор через ассистента'}
-                </h3>
-                <p className="text-[14px] text-[var(--text-secondary)]">
-                  {lang === 'uz'
-                    ? 'Tuman va tizimni yozishma orqali tanlang — bir daqiqada bo‘sh vaqtni band qilamiz.'
-                    : 'Напишите нужную систему и район — ассистент подскажет ориентир цены по прайсу и сразу запишет на замер.'}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setAssistantOpen(true)}
+                  className="btn-tactile mt-6 w-full h-10 bg-[#14A9CE] text-[#0B0E14] text-[13px] font-semibold rounded-[2px] hover:bg-[#2CE3F6] cursor-pointer"
+                >
+                  {lang === 'uz' ? 'Assistentni ochish' : 'Открыть ассистента'}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setAssistantOpen(true)}
-                className="mt-6 w-full h-10 border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] hover:border-[var(--accent-brand)] transition-colors cursor-pointer"
-              >
-                {lang === 'uz' ? 'Assistentni ochish' : 'Открыть ассистента'}
-              </button>
             </div>
           </div>
+        )}
+      </section>
 
-          {/* Online Cost Calculator */}
+      {/* Calculator & Price List Studio Band */}
+      <section className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-10 lg:py-12 space-y-6">
           <div
             id="calculator"
-            className="reveal-block mt-8 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+            className="reveal-block border border-[var(--border-strong)] bg-[var(--bg-canvas)]"
           >
-            <div className="px-5 py-4 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
+            <div className="px-5 py-4 bg-[#0B0E14] text-[#FFFFFF] border-b border-[#232D3D] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <Calculator className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.5} />
+                <Calculator className="w-4 h-4 text-[#2CE3F6]" strokeWidth={1.5} />
                 <div>
-                  <div className="text-[14px] font-semibold text-[var(--text-primary)]">
+                  <div className="text-[14px] font-semibold">
                     {lang === 'uz'
                       ? 'Narxni onlayn hisoblash kalkulyatori'
                       : 'Онлайн-калькулятор предварительной стоимости'}
                   </div>
-                  <div className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
+                  <div className="font-mono-tabular text-[11px] text-[#94A3B8]">
                     {lang === 'uz'
                       ? 'Minimal hisob maydoni 1,0 m² · Yakuniy summa o‘lchovda aniqlanadi'
                       : 'Минимальная расчётная площадь 1,0 м² · Точную смету мастер фиксирует на замере'}
                   </div>
                 </div>
               </div>
+              <span className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#2CE3F6]">
+                CALC // LIVE
+              </span>
             </div>
 
             <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
@@ -809,7 +1072,7 @@ export function LandingClient({
                 <select
                   value={calcSystemId}
                   onChange={(e) => setCalcSystemId(e.target.value)}
-                  className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                  className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                 >
                   {initialCatalogSystems.map((sys) => (
                     <option key={sys.id} value={sys.id}>
@@ -829,7 +1092,7 @@ export function LandingClient({
                   max={500}
                   value={calcWidthCm}
                   onChange={(e) => setCalcWidthCm(e.target.value)}
-                  className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                  className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                 />
               </div>
 
@@ -843,7 +1106,7 @@ export function LandingClient({
                   max={500}
                   value={calcHeightCm}
                   onChange={(e) => setCalcHeightCm(e.target.value)}
-                  className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                  className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                 />
               </div>
 
@@ -857,7 +1120,7 @@ export function LandingClient({
                   max={50}
                   value={calcQty}
                   onChange={(e) => setCalcQty(e.target.value)}
-                  className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                  className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                 />
               </div>
 
@@ -875,7 +1138,7 @@ export function LandingClient({
                 <button
                   type="button"
                   onClick={handleApplyCalcToBooking}
-                  className="w-full h-10 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="btn-tactile w-full h-10 px-4 bg-[var(--accent-brand)] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>{lang === 'uz' ? 'Hisob bilan yozilish' : 'Заказать с этим расчётом'}</span>
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -888,12 +1151,12 @@ export function LandingClient({
         </div>
       </section>
 
-      {/* Section 02 / 04: 4 Engineering Ways of Measuring & Mounting */}
+      {/* Section 02 / 04: Interactive Architectural Blueprint Workbench (5 / 7 Asymmetric Split) */}
       <section
         id="mounting"
-        className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+        className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
       >
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
           <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
@@ -908,39 +1171,105 @@ export function LandingClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-l border-[var(--border-hairline)]">
-            {t.mounting.items.map((item) => (
-              <div
-                key={item.id}
-                className="mount-card card-hover-lift border-r border-b border-[var(--border-hairline)] p-5 flex flex-col justify-between gap-4 bg-[var(--bg-surface)]"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono-tabular text-[12px] font-semibold text-[var(--accent-brand)]">
-                      {item.index}
-                    </span>
-                    <span className="font-mono-tabular text-[11px] px-2 py-0.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px]">
-                      {item.tolerance}
-                    </span>
+          <div className="reveal-block grid grid-cols-1 lg:grid-cols-12 border border-t-0 border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            {/* Left 5 cols: 4 Interactive Mount Selector Rows */}
+            <div className="lg:col-span-5 divide-y divide-[var(--border-hairline)] lg:border-r border-[var(--border-hairline)]">
+              {t.mounting.items.map((item) => {
+                const isSelected = activeMount === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveMount(item.id)}
+                    className={`w-full text-left p-5 transition-colors cursor-pointer flex items-start justify-between gap-4 ${
+                      isSelected
+                        ? 'bg-[#0B0E14] text-[#FFFFFF]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                    }`}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`font-mono-tabular text-[12px] font-semibold ${
+                            isSelected ? 'text-[#2CE3F6]' : 'text-[var(--accent-brand)]'
+                          }`}
+                        >
+                          {item.index}
+                        </span>
+                        <span
+                          className={`font-mono-tabular text-[11px] px-2 py-0.5 border rounded-[2px] ${
+                            isSelected
+                              ? 'border-[#232D3D] bg-[#161A22] text-[#E2E8F0]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {item.tolerance}
+                        </span>
+                      </div>
+                      <div className="text-[16px] font-semibold">{item.title}</div>
+                      <p
+                        className={`text-[13px] leading-snug ${
+                          isSelected ? 'text-[#94A3B8]' : 'text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        {item.pros}
+                      </p>
+                    </div>
+                    <ArrowRight
+                      className={`w-4 h-4 shrink-0 mt-1 transition-transform ${
+                        isSelected ? 'text-[#2CE3F6] translate-x-0.5' : 'text-[var(--text-secondary)]'
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right 7 cols: Live Animated CAD Blueprint Stage */}
+            <div
+              ref={mountStageRef}
+              className="lg:col-span-7 p-6 lg:p-8 flex flex-col justify-between gap-6 bg-[var(--bg-surface)]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[var(--accent-brand)]">
+                    BLUEPRINT // {currentMountItem.index}
                   </div>
-                  <MountSchematicSvg type={item.id} />
-                  <h3 className="text-[16px] font-semibold leading-snug">{item.title}</h3>
+                  <h3 className="text-[20px] font-semibold text-[var(--text-primary)] mt-0.5">
+                    {currentMountItem.title}
+                  </h3>
                 </div>
-                <p className="text-[13px] text-[var(--text-secondary)] leading-[1.55]">
-                  {item.pros}
-                </p>
+                <span className="font-mono-tabular text-[12px] px-3 py-1 bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-[var(--text-primary)] rounded-[2px]">
+                  {t.mounting.toleranceLabel}: {currentMountItem.tolerance}
+                </span>
               </div>
-            ))}
+
+              <MountSchematicSvg type={activeMount} large />
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[var(--border-hairline)]">
+                <p className="text-[14px] text-[var(--text-secondary)] max-w-[420px]">
+                  {currentMountItem.pros}
+                </p>
+                <a
+                  href="#booking"
+                  className="btn-tactile h-9 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[12px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] inline-flex items-center gap-1.5"
+                >
+                  {lang === 'uz' ? 'O‘lchovda aniqlash' : 'Уточнить на замере'}
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Section 03 / 04: Live Online Booking Module */}
+      {/* Section 03 / 04: High-Contrast Dark/Light Split Booking Atelier */}
       <section
         id="booking"
-        className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+        className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
           <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
@@ -956,23 +1285,23 @@ export function LandingClient({
           </div>
 
           <div className="reveal-block grid grid-cols-1 lg:grid-cols-12 border border-t-0 border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            {/* Left column: Date picker + Live Slots */}
-            <div className="lg:col-span-6 p-6 lg:border-r border-b lg:border-b-0 border-[var(--border-hairline)] space-y-6">
+            {/* Left column (Black Atelier Schedule Panel): Date picker + Live Slots */}
+            <div className="lg:col-span-5 p-6 bg-[#0B0E14] text-[#FFFFFF] space-y-6 lg:border-r border-b lg:border-b-0 border-[#232D3D]">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[#FFFFFF]">
                     {t.booking.stepDateLabel}
                   </div>
                   <button
                     type="button"
                     onClick={() => setAssistantOpen(true)}
-                    className="text-[12px] font-medium text-[var(--accent-brand)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+                    className="text-[12px] font-medium text-[#2CE3F6] hover:text-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Bot className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    {lang === 'uz' ? 'Assistent orqali yozilish' : 'Записаться через ассистента'}
+                    {lang === 'uz' ? 'Assistent orqali' : 'Через ассистента'}
                   </button>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {days.slice(0, 12).map((d) => {
                     const openCount = d.slots.filter((s) => s.isAvailable).length;
                     const disabled = d.isDayClosed || openCount === 0;
@@ -983,12 +1312,12 @@ export function LandingClient({
                         type="button"
                         disabled={disabled}
                         onClick={() => handleSelectDate(d.date)}
-                        className={`p-2.5 text-left border rounded-[2px] transition-colors ${
+                        className={`btn-tactile p-2.5 text-left border rounded-[2px] ${
                           isSelected
-                            ? 'bg-[var(--bg-invert)] text-[var(--text-invert)] border-[var(--border-strong)]'
+                            ? 'bg-[#14A9CE] text-[#0B0E14] border-[#2CE3F6]'
                             : disabled
-                              ? 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]/60 border-[var(--border-hairline)] cursor-not-allowed line-through'
-                              : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] cursor-pointer'
+                              ? 'bg-[#11161F] text-[#475569] border-[#232D3D] opacity-50 cursor-not-allowed'
+                              : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D] hover:border-[#2CE3F6] cursor-pointer'
                         }`}
                       >
                         <div className="font-mono-tabular text-[12px] font-semibold">
@@ -996,14 +1325,14 @@ export function LandingClient({
                         </div>
                         <div
                           className={`font-mono-tabular text-[11px] mt-0.5 ${
-                            isSelected
-                              ? 'text-[var(--text-invert)]/75'
-                              : 'text-[var(--text-secondary)]'
+                            isSelected ? 'text-[#0B0E14] font-semibold' : 'text-[#2CE3F6]'
                           }`}
                         >
-                          {disabled
-                            ? t.booking.slotBusy
-                            : `${openCount} ${lang === 'uz' ? "bo'sh" : 'своб.'}`}
+                          {d.isDayClosed
+                            ? t.booking.dayClosedNote
+                            : openCount === 0
+                              ? t.booking.slotBusy
+                              : `${openCount} ${lang === 'uz' ? "bo'sh" : 'своб.'}`}
                         </div>
                       </button>
                     );
@@ -1012,34 +1341,41 @@ export function LandingClient({
               </div>
 
               <div>
-                <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)] mb-3">
+                <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[#FFFFFF] mb-3">
                   {t.booking.stepSlotLabel}
                 </div>
                 {currentDayData?.isDayClosed ? (
-                  <div className="p-4 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[13px] text-[var(--text-secondary)]">
+                  <div className="p-4 border border-[#232D3D] bg-[#11161F] text-[13px] text-[#94A3B8]">
                     {t.booking.dayClosedNote}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {(currentDayData?.slots || []).map((slot) => {
-                      const isChosen = selectedSlot === slot.timeSlot && slot.isAvailable;
+                      const isSelected = selectedSlot === slot.timeSlot;
                       return (
                         <button
                           key={slot.timeSlot}
                           type="button"
                           disabled={!slot.isAvailable}
-                          onClick={() => setSelectedSlot(slot.timeSlot)}
-                          className={`h-11 px-3.5 border rounded-[2px] flex items-center justify-between font-mono-tabular text-[13px] transition-colors ${
-                            isChosen
-                              ? 'bg-[var(--bg-invert)] text-[var(--text-invert)] border-[var(--border-strong)]'
+                          onClick={() => {
+                            setSelectedSlot(slot.timeSlot);
+                            setCreatedBooking(null);
+                          }}
+                          className={`btn-tactile h-11 px-3 border rounded-[2px] flex items-center justify-between ${
+                            isSelected
+                              ? 'bg-[#2CE3F6] text-[#0B0E14] border-[#2CE3F6]'
                               : !slot.isAvailable
-                                ? 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]/60 border-[var(--border-hairline)] line-through cursor-not-allowed'
-                                : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] cursor-pointer'
+                                ? 'bg-[#11161F] text-[#475569] border-[#232D3D] line-through opacity-50 cursor-not-allowed'
+                                : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D] hover:border-[#2CE3F6] cursor-pointer'
                           }`}
                         >
-                          <span>{slot.timeSlot.replace('-', '–')}</span>
-                          <span className="text-[11px]">
-                            {slot.isAvailable ? t.booking.slotFree : t.booking.slotBusy}
+                          <span className="font-mono-tabular text-[13px] font-medium">
+                            {slot.timeSlot.replace('-', '–')}
+                          </span>
+                          <span className="font-mono-tabular text-[11px]">
+                            {slot.isAvailable
+                              ? `${t.booking.slotFree} (${slot.remaining})`
+                              : t.booking.slotBusy}
                           </span>
                         </button>
                       );
@@ -1048,12 +1384,12 @@ export function LandingClient({
                 )}
               </div>
 
-              <div className="p-4 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-4 bg-[#11161F] border border-[#232D3D] flex flex-col gap-3">
                 <div>
-                  <div className="text-[13px] font-semibold text-[var(--text-primary)]">
+                  <div className="text-[13px] font-semibold text-[#FFFFFF]">
                     {t.booking.botFastTrackTitle}
                   </div>
-                  <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+                  <p className="text-[12px] text-[#94A3B8] mt-0.5">
                     {t.booking.botFastTrackDesc}
                   </p>
                 </div>
@@ -1061,7 +1397,7 @@ export function LandingClient({
                   href={botUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="shrink-0 h-9 px-3.5 border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-[12px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] transition-colors inline-flex items-center gap-1.5"
+                  className="btn-tactile h-9 px-3.5 border border-[#2CE3F6] bg-transparent text-[#2CE3F6] text-[12px] font-medium rounded-[2px] hover:bg-[#2CE3F6] hover:text-[#0B0E14] inline-flex items-center justify-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
                   {t.booking.botFastTrackBtn}
@@ -1069,8 +1405,8 @@ export function LandingClient({
               </div>
             </div>
 
-            {/* Right column: Booking form OR Confirmation */}
-            <div className="lg:col-span-6 p-6">
+            {/* Right column (7 cols): Clean Form / Confirmation */}
+            <div className="lg:col-span-7 p-6 lg:p-8 bg-[var(--bg-surface)]">
               {createdBooking ? (
                 <div className="h-full flex flex-col justify-between space-y-6">
                   <div className="p-5 border border-[var(--status-success)] bg-[var(--bg-canvas)] space-y-3">
@@ -1095,7 +1431,7 @@ export function LandingClient({
                       href={createdBooking.telegramDeeplink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full h-11 px-5 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] transition-colors flex items-center justify-center gap-2"
+                      className="btn-tactile w-full h-11 px-5 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] flex items-center justify-center gap-2"
                     >
                       <Send className="w-4 h-4" strokeWidth={1.5} />
                       {t.booking.successTgBtn}
@@ -1103,7 +1439,7 @@ export function LandingClient({
                     <button
                       type="button"
                       onClick={() => setCreatedBooking(null)}
-                      className="w-full h-10 border border-[var(--border-hairline)] text-[13px] font-medium rounded-[2px] hover:border-[var(--border-strong)] cursor-pointer"
+                      className="btn-tactile w-full h-10 border border-[var(--border-hairline)] text-[13px] font-medium rounded-[2px] hover:border-[var(--border-strong)] cursor-pointer"
                     >
                       {t.booking.successNewBtn}
                     </button>
@@ -1139,7 +1475,7 @@ export function LandingClient({
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder={t.booking.namePlaceholder}
-                        className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                        className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                       />
                     </div>
                     <div>
@@ -1152,7 +1488,7 @@ export function LandingClient({
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder={t.booking.phonePlaceholder}
-                        className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                        className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                       />
                     </div>
                   </div>
@@ -1167,7 +1503,7 @@ export function LandingClient({
                         onChange={(e) =>
                           setDistrict(e.target.value as (typeof TASHKENT_DISTRICTS)[number])
                         }
-                        className="w-full h-10 px-2.5 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                        className="w-full h-10 px-2.5 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                       >
                         {TASHKENT_DISTRICTS.map((d) => (
                           <option key={d} value={d}>
@@ -1183,7 +1519,7 @@ export function LandingClient({
                       <select
                         value={productInterest}
                         onChange={(e) => setProductInterest(e.target.value)}
-                        className="w-full h-10 px-2.5 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                        className="w-full h-10 px-2.5 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                       >
                         {initialCatalogSystems.map((sys) => (
                           <option key={sys.id} value={sys.id}>
@@ -1207,7 +1543,7 @@ export function LandingClient({
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder={t.booking.addressPlaceholder}
-                      className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                      className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                     />
                   </div>
 
@@ -1220,7 +1556,7 @@ export function LandingClient({
                       value={clientNote}
                       onChange={(e) => setClientNote(e.target.value)}
                       placeholder={t.booking.notePlaceholder}
-                      className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                      className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
                     />
                   </div>
 
@@ -1245,7 +1581,7 @@ export function LandingClient({
                   <button
                     type="submit"
                     disabled={submitting || !selectedSlot}
-                    className="w-full h-11 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] transition-colors disabled:opacity-50 cursor-pointer"
+                    className="btn-tactile w-full h-11 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] disabled:opacity-50 cursor-pointer"
                   >
                     {submitting ? t.booking.submittingBtn : t.booking.submitBtn}
                   </button>
@@ -1259,10 +1595,10 @@ export function LandingClient({
       {/* Section 04 / 04: Store Address & Contacts */}
       <section
         id="contacts"
-        className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+        className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
       >
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
+          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
                 {t.footer.sectionIndex}
@@ -1278,8 +1614,8 @@ export function LandingClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 border-l border-[var(--border-hairline)]">
-            <div className="border-r border-b border-[var(--border-hairline)] p-6 space-y-2.5">
+          <div className="reveal-block grid grid-cols-1 md:grid-cols-3 border-l border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <div className="card-hover-lift border-r border-b border-[var(--border-hairline)] p-6 space-y-2.5 bg-[var(--bg-surface)]">
               <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.05em] text-[var(--text-secondary)]">
                 <MapPin className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.5} />
                 {t.footer.addressLabel}
@@ -1298,7 +1634,7 @@ export function LandingClient({
               </a>
             </div>
 
-            <div className="border-r border-b border-[var(--border-hairline)] p-6 space-y-2.5">
+            <div className="card-hover-lift border-r border-b border-[var(--border-hairline)] p-6 space-y-2.5 bg-[var(--bg-surface)]">
               <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.05em] text-[var(--text-secondary)]">
                 <Phone className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.5} />
                 {t.footer.phoneLabel}
@@ -1328,7 +1664,7 @@ export function LandingClient({
               </a>
             </div>
 
-            <div className="border-r border-b border-[var(--border-hairline)] p-6 space-y-2.5">
+            <div className="card-hover-lift border-r border-b border-[var(--border-hairline)] p-6 space-y-2.5 bg-[var(--bg-surface)]">
               <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.05em] text-[var(--text-secondary)]">
                 <Clock className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.5} />
                 {t.footer.hoursLabel}
@@ -1348,7 +1684,7 @@ export function LandingClient({
 
       {/* Footer */}
       <footer className="bg-[var(--bg-rail)] text-[#FFFFFF]">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-10">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-[#2B2D33]">
             <div>
               <img

@@ -8,9 +8,9 @@ export function HeroLightSimulator({ lang }: { lang: ClientLanguage }) {
   const [openPercent, setOpenPercent] = useState<number>(60);
 
   // Compute physical slat opacity and zebra phase offset (pure optical light simulation)
-  const slatDarkness = Math.max(0.06, Math.min(0.84, (100 - openPercent) * 0.0082));
+  const slatDarkness = Math.max(0.06, Math.min(0.86, (100 - openPercent) * 0.0085));
   const slatShiftPx = Math.round(((100 - openPercent) / 100) * 14);
-  const ambientDim = Math.max(0, (100 - openPercent) * 0.0042);
+  const ambientDim = Math.max(0, (100 - openPercent) * 0.0044);
 
   const presets = [
     { val: 10, labelRu: 'Ночь', labelUz: 'Tun' },
@@ -19,16 +19,29 @@ export function HeroLightSimulator({ lang }: { lang: ClientLanguage }) {
   ];
 
   return (
-    <div className="relative flex-1 min-h-[320px] lg:min-h-[430px] overflow-hidden border-t lg:border-t-0 border-[var(--border-hairline)] group">
+    <div className="relative flex-1 min-h-[340px] lg:min-h-[480px] overflow-hidden border-b lg:border-b-0 border-[var(--border-hairline)] group">
       {/* Main architectural blind photograph with scroll parallax hook */}
       <img
         src="/images/hero-combo.jpg"
         alt="COMBO.UZ Day-Night architectural blinds"
-        className="hero-photo-parallax w-full h-full object-cover animate-blind-reveal transition-[filter] duration-200"
+        className="hero-photo-parallax w-full h-full object-cover transition-[filter] duration-200"
         style={{
           filter: `brightness(${(1 - ambientDim).toFixed(2)})`,
         }}
       />
+
+      {/* Kinetic 6-slat mechanical shutter reveal overlay animated by GSAP Hero Timeline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 grid grid-rows-6"
+      >
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="hero-shutter-slat w-full h-full bg-[#0B0E14] origin-top scale-y-0"
+          />
+        ))}
+      </div>
 
       {/* Interactive Day-Night Zebra Slat Optical Layer */}
       <div
@@ -46,8 +59,13 @@ export function HeroLightSimulator({ lang }: { lang: ClientLanguage }) {
         }}
       />
 
+      {/* Architectural coordinate tag top-left */}
+      <div className="hero-coord-tag absolute top-3.5 left-3.5 z-20 px-2.5 py-1 bg-[#0B0E14]/85 border border-[#2B2D33] font-mono-tabular text-[10px] tracking-[0.08em] text-[#2CE3F6] uppercase">
+        41.31°N · 69.27°E // SYS-01
+      </div>
+
       {/* Compact optical telemetry & interactive Day-Night control dock inside frame */}
-      <div className="absolute inset-x-3 bottom-3 bg-[#0B0E14]/88 backdrop-blur-sm border border-[#2B2D33] text-[#FFFFFF] px-3.5 py-2.5 flex flex-col gap-2">
+      <div className="hero-sim-dock absolute inset-x-3 bottom-3 z-20 bg-[#0B0E14]/90 backdrop-blur-md border border-[#2B2D33] text-[#FFFFFF] px-3.5 py-2.5 flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <div className="inline-flex items-center gap-1.5 font-mono-tabular tracking-[0.04em] uppercase text-[#2CE3F6]">
             <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
