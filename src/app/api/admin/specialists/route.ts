@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/db';
 import { bookings, specialists } from '@/db/schema';
-import { requireAdminFromRequest } from '@/lib/auth';
+import { requireRoleFromRequest } from '@/lib/rbac-server';
 
 const createSpecialistSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
@@ -18,10 +18,8 @@ const createSpecialistSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner', 'manager', 'client']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   const db = await getDb();
   const [rows, counts] = await Promise.all([
@@ -51,10 +49,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   const body = await req.json().catch(() => null);
   const parsed = createSpecialistSchema.safeParse(body);

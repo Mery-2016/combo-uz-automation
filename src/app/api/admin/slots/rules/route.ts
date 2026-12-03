@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/db';
 import { slotOverrides, slotRules } from '@/db/schema';
-import { requireAdminFromRequest } from '@/lib/auth';
+import { requireRoleFromRequest } from '@/lib/rbac-server';
 import { getTashkentNow } from '@/lib/constants';
 
 const updateSlotsSchema = z.discriminatedUnion('action', [
@@ -31,10 +31,8 @@ const updateSlotsSchema = z.discriminatedUnion('action', [
 ]);
 
 export async function GET(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner', 'manager', 'client']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   const db = await getDb();
   const { dateStr: today } = getTashkentNow();
@@ -55,10 +53,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   const body = await req.json().catch(() => null);
   const parsed = updateSlotsSchema.safeParse(body);

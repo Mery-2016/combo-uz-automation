@@ -8,7 +8,7 @@ import {
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
 } from '@/db/schema';
-import { requireAdminFromRequest } from '@/lib/auth';
+import { requireRoleFromRequest } from '@/lib/rbac-server';
 
 const accountingSchema = z.object({
   windowsCount: z.coerce.number().int().min(0).max(500),
@@ -25,10 +25,8 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   const { id } = await context.params;
   const bookingId = Number(id);

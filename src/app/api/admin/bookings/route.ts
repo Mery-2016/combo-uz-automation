@@ -8,11 +8,11 @@ import {
   CLIENT_LANGUAGES,
   clients,
   ordersAccounting,
-  PRODUCT_INTERESTS,
+  type ProductInterest,
   specialists,
 } from '@/db/schema';
-import { requireAdminFromRequest } from '@/lib/auth';
 import { normalizeUzPhone, TASHKENT_DISTRICTS } from '@/lib/constants';
+import { canAccessFinance, requireRoleFromRequest } from '@/lib/rbac-server';
 import { createBookingAtomic, SlotUnavailableError } from '@/lib/slots';
 
 const manualBookingSchema = z.object({
@@ -23,7 +23,7 @@ const manualBookingSchema = z.object({
   address: z.string().trim().min(3).max(300),
   visitDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   timeSlot: z.string().regex(/^\d{2}:\d{2}-\d{2}:\d{2}$/),
-  productInterest: z.enum(PRODUCT_INTERESTS),
+  productInterest: z.string().trim().min(1).max(32),
   specialistId: z.coerce.number().int().positive().nullable().optional(),
   clientNote: z.string().trim().max(500).optional().nullable(),
   adminNote: z.string().trim().max(500).optional().nullable(),
@@ -31,10 +31,9 @@ const manualBookingSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner', 'manager', 'client']);
+  if (auth.errorResponse) return auth.errorResponse;
+  const session = auth.session;
 
   try {
     const sp = req.nextUrl.searchParams;
@@ -92,7 +91,13 @@ export async function GET(req: NextRequest) {
       .orderBy(desc(bookings.visitDate), desc(bookings.createdAt))
       .limit(200);
 
-    return NextResponse.json({ items: rows });
+    const includeFinance = canAccessFinance(session.role);
+    return NextResponse.json({
+      items: rows.map((r) => ({
+        ...r,
+        accounting: includeFinance ? r.accounting : null,
+      })),
+    });
   } catch (err) {
     console.error('[GET /api/admin/bookings] Error:', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
@@ -100,10 +105,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner', 'manager']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   try {
     const body = await req.json().catch(() => null);
@@ -122,6 +125,7 @@ export async function POST(req: NextRequest) {
 
     const result = await createBookingAtomic({
       ...parsed.data,
+      productInterest: parsed.data.productInterest as ProductInterest,
       phone: normalized,
       source: 'manual',
     });

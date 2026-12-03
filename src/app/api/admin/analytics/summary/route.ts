@@ -2,14 +2,13 @@ import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/db';
 import { bookings, ordersAccounting } from '@/db/schema';
-import { requireAdminFromRequest } from '@/lib/auth';
+import { canAccessFinance, requireRoleFromRequest } from '@/lib/rbac-server';
 import { addDaysToDateStr, getTashkentNow } from '@/lib/constants';
 
 export async function GET(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner', 'manager', 'client']);
+  if (auth.errorResponse) return auth.errorResponse;
+  const session = auth.session;
 
   try {
     const period = req.nextUrl.searchParams.get('period') || 'month';
@@ -82,8 +81,11 @@ export async function GET(req: NextRequest) {
       byDistrict[r.booking.district].revenueUzs += amount;
     }
 
-    const remainingBalanceUzs = Math.max(0, totalRevenueUzs - totalPrepaymentUzs);
-    const netMarginUzs = totalRevenueUzs - totalMaterialCostUzs;
+    const includeFinance = canAccessFinance(session.role);
+    const remainingBalanceUzs = includeFinance
+      ? Math.max(0, totalRevenueUzs - totalPrepaymentUzs)
+      : 0;
+    const netMarginUzs = includeFinance ? totalRevenueUzs - totalMaterialCostUzs : 0;
     const conversionRate =
       nonCanceledCount > 0 ? Math.round((convertedOrdersCount / nonCanceledCount) * 100) : 0;
 
@@ -97,15 +99,15 @@ export async function GET(req: NextRequest) {
       nonCanceledCount,
       convertedOrdersCount,
       conversionRate,
-      totalRevenueUzs,
-      totalPrepaymentUzs,
+      totalRevenueUzs: includeFinance ? totalRevenueUzs : 0,
+      totalPrepaymentUzs: includeFinance ? totalPrepaymentUzs : 0,
       remainingBalanceUzs,
-      totalMaterialCostUzs,
+      totalMaterialCostUzs: includeFinance ? totalMaterialCostUzs : 0,
       netMarginUzs,
-      totalAreaSqm: Number(totalAreaSqm.toFixed(2)),
-      totalWindows,
+      totalAreaSqm: includeFinance ? Number(totalAreaSqm.toFixed(2)) : 0,
+      totalWindows: includeFinance ? totalWindows : 0,
       byStatus,
-      byDistrict,
+      byDistrict: includeFinance ? byDistrict : {},
     });
   } catch (err) {
     console.error('[GET /api/admin/analytics/summary] Error:', err);

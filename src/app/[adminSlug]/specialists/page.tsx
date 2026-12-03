@@ -3,7 +3,8 @@
 import { Plus, UserCheck, X } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminShell, useAdminSession } from '@/components/admin/AdminShell';
+import { canManageSpecialists } from '@/lib/rbac';
 
 interface SpecialistRow {
   id: number;
@@ -20,8 +21,9 @@ interface SpecialistRow {
   bookingsCount: number;
 }
 
-export default function AdminSpecialistsPage() {
-  const params = useParams<{ adminSlug: string }>();
+function SpecialistsContent() {
+  const { user } = useAdminSession();
+  const canEdit = user ? canManageSpecialists(user.role) : false;
   const [items, setItems] = useState<SpecialistRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -95,7 +97,7 @@ export default function AdminSpecialistsPage() {
   }
 
   return (
-    <AdminShell adminSlug={params.adminSlug}>
+    <>
       <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5] flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
@@ -105,14 +107,16 @@ export default function AdminSpecialistsPage() {
             Специалисты ({items.length})
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowModal(true)}
-          className="h-9 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" strokeWidth={1.5} />
-          Добавить специалиста
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => setShowModal(true)}
+            className="h-9 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" strokeWidth={1.5} />
+            Добавить специалиста
+          </button>
+        )}
       </div>
 
       <div className="p-6">
@@ -137,8 +141,11 @@ export default function AdminSpecialistsPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => toggleActive(spec)}
-                      className={`px-2 py-0.5 font-mono-tabular text-[11px] border rounded-[2px] cursor-pointer ${
+                      disabled={!canEdit}
+                      onClick={() => canEdit && toggleActive(spec)}
+                      className={`px-2 py-0.5 font-mono-tabular text-[11px] border rounded-[2px] ${
+                        canEdit ? 'cursor-pointer' : 'cursor-default opacity-80'
+                      } ${
                         spec.isActive
                           ? 'bg-[#0B0E14] text-[#FFFFFF] border-[#0B0E14]'
                           : 'bg-[#EBF1F6] text-[#475569] border-[#D1DBE5]'
@@ -280,6 +287,15 @@ export default function AdminSpecialistsPage() {
           </div>
         </div>
       )}
+    </>
+  );
+}
+
+export default function AdminSpecialistsPage() {
+  const params = useParams<{ adminSlug: string }>();
+  return (
+    <AdminShell adminSlug={params.adminSlug}>
+      <SpecialistsContent />
     </AdminShell>
   );
 }

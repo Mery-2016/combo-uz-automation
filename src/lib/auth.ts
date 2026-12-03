@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
-import type { AdminRole } from '@/db/schema';
+import { ADMIN_ROLES, type AdminRole } from '@/db/schema';
 import {
   ADMIN_SESSION_COOKIE,
   getAdminRouteSlug,
@@ -48,7 +48,12 @@ export async function signAdminToken(payload: AdminSessionPayload): Promise<stri
 export async function verifyAdminToken(token: string): Promise<AdminSessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getJwtSecretBytes());
-    if (!payload.sub || typeof payload.login !== 'string' || typeof payload.role !== 'string') {
+    if (
+      !payload.sub ||
+      typeof payload.login !== 'string' ||
+      typeof payload.role !== 'string' ||
+      !ADMIN_ROLES.includes(payload.role as AdminRole)
+    ) {
       return null;
     }
     return {

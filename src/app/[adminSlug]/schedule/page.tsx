@@ -3,8 +3,9 @@
 import { Trash2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminShell, useAdminSession } from '@/components/admin/AdminShell';
 import { BookingDrawer } from '@/components/admin/BookingDrawer';
+import { canManageSchedule } from '@/lib/rbac';
 import { formatDateDots, formatDateShort, getTashkentNow } from '@/lib/constants';
 
 interface SlotRule {
@@ -41,8 +42,9 @@ interface ScheduledBooking {
 
 const WEEKDAY_NAMES = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
 
-export default function AdminSchedulePage() {
-  const params = useParams<{ adminSlug: string }>();
+function ScheduleContent() {
+  const { user } = useAdminSession();
+  const canEdit = user ? canManageSchedule(user.role) : false;
   const [rules, setRules] = useState<SlotRule[]>([]);
   const [overrides, setOverrides] = useState<SlotOverride[]>([]);
   const [bookingsList, setBookingsList] = useState<ScheduledBooking[]>([]);
@@ -146,7 +148,7 @@ export default function AdminSchedulePage() {
   }));
 
   return (
-    <AdminShell adminSlug={params.adminSlug}>
+    <>
       <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5]">
         <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
           02 / ГРАФИК РАБОТЫ ЗАМЕРЩИКОВ
@@ -234,8 +236,11 @@ export default function AdminSchedulePage() {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => toggleRule(rule)}
-                            className={`px-2 py-0.5 text-[11px] font-mono-tabular border rounded-[2px] cursor-pointer ${
+                            disabled={!canEdit}
+                            onClick={() => canEdit && toggleRule(rule)}
+                            className={`px-2 py-0.5 text-[11px] font-mono-tabular border rounded-[2px] ${
+                              canEdit ? 'cursor-pointer' : 'cursor-default opacity-80'
+                            } ${
                               rule.isActive
                                 ? 'bg-[#0B0E14] text-[#FFFFFF] border-[#0B0E14]'
                                 : 'bg-[#EBF1F6] text-[#475569] border-[#D1DBE5]'
@@ -247,10 +252,11 @@ export default function AdminSchedulePage() {
                             type="number"
                             min={0}
                             max={10}
+                            disabled={!canEdit}
                             value={rule.maxBookings}
-                            onChange={(e) => updateRuleCapacity(rule, Number(e.target.value))}
+                            onChange={(e) => canEdit && updateRuleCapacity(rule, Number(e.target.value))}
                             title="Лимит заявок на слот"
-                            className="w-12 h-7 px-1.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[12px] text-center"
+                            className="w-12 h-7 px-1.5 border border-[#D1DBE5] rounded-[2px] font-mono-tabular text-[12px] text-center disabled:bg-[#F4F7FA]"
                           />
                         </div>
                       </td>
@@ -263,7 +269,8 @@ export default function AdminSchedulePage() {
         </section>
 
         {/* Date Overrides / Holidays */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section className={`grid grid-cols-1 ${canEdit ? 'lg:grid-cols-2' : ''} gap-6`}>
+          {canEdit && (
           <form
             onSubmit={handleAddOverride}
             className="bg-[#FFFFFF] border border-[#D1DBE5] p-5 space-y-3"
@@ -332,6 +339,7 @@ export default function AdminSchedulePage() {
               Применить исключение
             </button>
           </form>
+          )}
 
           <div className="bg-[#FFFFFF] border border-[#D1DBE5] p-5 space-y-3">
             <h2 className="text-[14px] font-semibold uppercase tracking-[0.04em]">
@@ -362,13 +370,15 @@ export default function AdminSchedulePage() {
                         <span className="ml-2 text-[#475569]">· {ov.reason}</span>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteOverride(ov.id)}
-                      className="p-1 text-[#475569] hover:text-[#B42318] cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteOverride(ov.id)}
+                        className="p-1 text-[#475569] hover:text-[#B42318] cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -382,6 +392,15 @@ export default function AdminSchedulePage() {
         onClose={() => setSelectedId(null)}
         onSaved={loadAll}
       />
+    </>
+  );
+}
+
+export default function AdminSchedulePage() {
+  const params = useParams<{ adminSlug: string }>();
+  return (
+    <AdminShell adminSlug={params.adminSlug}>
+      <ScheduleContent />
     </AdminShell>
   );
 }

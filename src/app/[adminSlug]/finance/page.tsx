@@ -2,8 +2,9 @@
 
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminShell, useAdminSession } from '@/components/admin/AdminShell';
 import { BookingDrawer } from '@/components/admin/BookingDrawer';
+import { canAccessFinance } from '@/lib/rbac';
 import {
   DISTRICT_LABELS,
   formatDateDots,
@@ -56,8 +57,9 @@ const PERIODS = [
   { id: 'all', label: 'Все время' },
 ] as const;
 
-export default function AdminFinancePage() {
-  const params = useParams<{ adminSlug: string }>();
+function FinanceContent() {
+  const { user, loading: sessionLoading } = useAdminSession();
+  const allowed = user ? canAccessFinance(user.role) : false;
   const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'all'>('month');
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [rows, setRows] = useState<FinanceRow[]>([]);
@@ -78,15 +80,39 @@ export default function AdminFinancePage() {
   }, [period]);
 
   useEffect(() => {
-    loadFinance();
-  }, [loadFinance]);
+    if (!sessionLoading && allowed) {
+      loadFinance();
+    }
+  }, [sessionLoading, allowed, loadFinance]);
 
   const districtEntries = analytics
     ? Object.entries(analytics.byDistrict).sort((a, b) => b[1].revenueUzs - a[1].revenueUzs)
     : [];
 
+  if (sessionLoading) {
+    return <div className="p-6 text-[13px] text-[#475569]">Проверка прав доступа...</div>;
+  }
+
+  if (!allowed) {
+    return (
+      <div className="p-6">
+        <div className="p-6 bg-[#FFFFFF] border border-[#D1DBE5] max-w-xl">
+          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#B42318]">
+            403 / ДОСТУП ОГРАНИЧЕН
+          </div>
+          <h1 className="text-[18px] font-semibold mt-1">
+            Финансовый раздел доступен только владельцу
+          </h1>
+          <p className="text-[13px] text-[#475569] mt-2">
+            Выручка, авансы, себестоимость и чистая маржа скрыты для ролей «Клиент» и «Менеджер».
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <AdminShell adminSlug={params.adminSlug}>
+    <>
       <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5] flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
@@ -277,6 +303,15 @@ export default function AdminFinancePage() {
         onClose={() => setSelectedId(null)}
         onSaved={loadFinance}
       />
+    </>
+  );
+}
+
+export default function AdminFinancePage() {
+  const params = useParams<{ adminSlug: string }>();
+  return (
+    <AdminShell adminSlug={params.adminSlug}>
+      <FinanceContent />
     </AdminShell>
   );
 }

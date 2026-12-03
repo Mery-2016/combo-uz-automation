@@ -34,6 +34,8 @@ import {
   STATUS_LABELS,
   TASHKENT_DISTRICTS,
 } from '@/lib/constants';
+import { canAccessFinance, canManageBookings } from '@/lib/rbac';
+import { useAdminSession } from './AdminShell';
 
 export interface AdminBookingDetail {
   booking: {
@@ -137,6 +139,9 @@ export function BookingDrawer({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { user } = useAdminSession();
+  const canEditBooking = user ? canManageBookings(user.role) : false;
+  const canEditFinance = user ? canAccessFinance(user.role) : false;
   const [detail, setDetail] = useState<AdminBookingDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -238,44 +243,47 @@ export function BookingDrawer({
     : '';
 
   async function handleSaveAll() {
-    if (!detail) return;
+    if (!detail || !canEditBooking) return;
     setSaving(true);
     setFeedback(null);
     try {
-      const [bRes, aRes] = await Promise.all([
-        fetch(`/api/admin/bookings/${detail.booking.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            visitDate,
-            timeSlot,
-            status,
-            district,
-            address,
-            productInterest,
-            specialistId: specialistId ? Number(specialistId) : null,
-            mountType: mountType || null,
-            adminNote: adminNote || null,
-            notifyClient: notifyOnSave,
-          }),
+      const bookingPromise = fetch(`/api/admin/bookings/${detail.booking.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visitDate,
+          timeSlot,
+          status,
+          district,
+          address,
+          productInterest,
+          specialistId: specialistId ? Number(specialistId) : null,
+          mountType: mountType || null,
+          adminNote: adminNote || null,
+          notifyClient: notifyOnSave,
         }),
-        fetch(`/api/admin/bookings/${detail.booking.id}/accounting`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            windowsCount: Number(windowsCount) || 0,
-            totalAreaSqm: Number(totalAreaSqm) || 0,
-            fabricCode: fabricCode || null,
-            totalAmountUzs: Number(totalAmountUzs) || 0,
-            prepaymentUzs: Number(prepaymentUzs) || 0,
-            materialCostUzs: Number(materialCostUzs) || 0,
-            paymentMethod,
-            paymentStatus,
-          }),
-        }),
-      ]);
+      });
 
-      if (!bRes.ok || !aRes.ok) {
+      const accountingPromise = canEditFinance
+        ? fetch(`/api/admin/bookings/${detail.booking.id}/accounting`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              windowsCount: Number(windowsCount) || 0,
+              totalAreaSqm: Number(totalAreaSqm) || 0,
+              fabricCode: fabricCode || null,
+              totalAmountUzs: Number(totalAmountUzs) || 0,
+              prepaymentUzs: Number(prepaymentUzs) || 0,
+              materialCostUzs: Number(materialCostUzs) || 0,
+              paymentMethod,
+              paymentStatus,
+            }),
+          })
+        : Promise.resolve(null);
+
+      const [bRes, aRes] = await Promise.all([bookingPromise, accountingPromise]);
+
+      if (!bRes.ok || (aRes && !aRes.ok)) {
         setFeedback('Не удалось сохранить изменения');
         return;
       }
@@ -512,6 +520,7 @@ export function BookingDrawer({
               </section>
 
               {/* Section 2: Measurement & Financials */}
+              {canEditFinance ? (
               <section className="space-y-3 pt-4 border-t border-[#D1DBE5]">
                 <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#475569]">
                   02 / Итоги замера и финансы (UZS)
@@ -636,8 +645,16 @@ export function BookingDrawer({
                   </div>
                 </div>
               </section>
+              ) : (
+                <section className="pt-4 border-t border-[#D1DBE5]">
+                  <div className="p-3 bg-[#F4F7FA] border border-[#D1DBE5] text-[12px] text-[#475569]">
+                    02 / Финансовый учёт и расчёт маржи доступны только для роли «Владелец».
+                  </div>
+                </section>
+              )}
 
               {/* Section 3: Telegram Notification Preview */}
+              {canEditBooking && (
               <section className="space-y-3 pt-4 border-t border-[#D1DBE5]">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -684,6 +701,7 @@ export function BookingDrawer({
                   </div>
                 </div>
               </section>
+              )}
 
               {/* Section 4: Notification History */}
               <section className="space-y-2 pt-4 border-t border-[#D1DBE5]">
@@ -733,14 +751,20 @@ export function BookingDrawer({
           >
             Закрыть
           </button>
-          <button
-            type="button"
-            onClick={handleSaveAll}
-            disabled={saving || !detail}
-            className="h-9 px-5 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            {saving ? 'Сохранение...' : 'Сохранить изменения'}
-          </button>
+          {canEditBooking ? (
+            <button
+              type="button"
+              onClick={handleSaveAll}
+              disabled={saving || !detail}
+              className="h-9 px-5 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? 'Сохранение...' : 'Сохранить изменения'}
+            </button>
+          ) : (
+            <span className="text-[12px] font-medium text-[#475569] px-2">
+              Только просмотр
+            </span>
+          )}
         </div>
       </div>
     </div>

@@ -47,6 +47,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Неверный логин или пароль' }, { status: 401 });
     }
 
+    if (!admin.isActive) {
+      return NextResponse.json(
+        { error: 'Учётная запись отключена владельцем' },
+        { status: 403 }
+      );
+    }
+
     const ok = await verifyPassword(parsed.data.password, admin.passwordHash);
     if (!ok) {
       recordFailedLogin(ip);

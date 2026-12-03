@@ -15,7 +15,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-export const ADMIN_ROLES = ['owner', 'manager'] as const;
+export const ADMIN_ROLES = ['owner', 'manager', 'client'] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
 export const CLIENT_LANGUAGES = ['ru', 'uz'] as const;
@@ -80,6 +80,7 @@ export const admins = pgTable('admins', {
   login: varchar('login', { length: 64 }).notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   role: varchar('role', { length: 16 }).$type<AdminRole>().notNull().default('owner'),
+  isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 

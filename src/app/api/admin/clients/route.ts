@@ -2,13 +2,12 @@ import { desc, eq, ilike, or } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/db';
 import { bookings, clients, ordersAccounting } from '@/db/schema';
-import { requireAdminFromRequest } from '@/lib/auth';
+import { canAccessFinance, requireRoleFromRequest } from '@/lib/rbac-server';
 
 export async function GET(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner', 'manager']);
+  if (auth.errorResponse) return auth.errorResponse;
+  const includeFinance = canAccessFinance(auth.session.role);
 
   const q = req.nextUrl.searchParams.get('q')?.trim();
   const db = await getDb();
@@ -58,14 +57,20 @@ export async function GET(req: NextRequest) {
     statsByClient.set(cid, prev);
   }
 
-  const items = clientRows.map((c) => ({
-    ...c,
-    stats: statsByClient.get(c.id) ?? {
+  const items = clientRows.map((c) => {
+    const stat = statsByClient.get(c.id) ?? {
       bookingsCount: 0,
       totalSpentUzs: 0,
       lastVisitDate: null,
-    },
-  }));
+    };
+    return {
+      ...c,
+      stats: {
+        ...stat,
+        totalSpentUzs: includeFinance ? stat.totalSpentUzs : 0,
+      },
+    };
+  });
 
   return NextResponse.json({ items });
 }

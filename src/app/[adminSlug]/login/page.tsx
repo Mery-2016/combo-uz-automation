@@ -100,6 +100,12 @@ export default function AdminLoginPage() {
           >
             {loading ? 'Проверка...' : 'Войти в панель'}
           </button>
+
+          <div className="pt-2 border-t border-[#D1DBE5] text-[11px] text-[#475569] leading-relaxed">
+            Роли доступа: <strong className="text-[#0B0E14]">Клиент</strong> (только просмотр) ·{' '}
+            <strong className="text-[#0B0E14]">Менеджер</strong> (только запись) ·{' '}
+            <strong className="text-[#0B0E14]">Владелец</strong> (полные права)
+          </div>
         </form>
       </div>
     </div>

@@ -3,7 +3,8 @@
 import { AlertTriangle, Check, Search } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminShell, useAdminSession } from '@/components/admin/AdminShell';
+import { canAccessFinance, canViewClients } from '@/lib/rbac';
 import {
   DISTRICT_LABELS,
   formatDateDots,
@@ -27,8 +28,10 @@ interface ClientRow {
   };
 }
 
-export default function AdminClientsPage() {
-  const params = useParams<{ adminSlug: string }>();
+function ClientsContent() {
+  const { user, loading: sessionLoading } = useAdminSession();
+  const allowed = user ? canViewClients(user.role) : false;
+  const showFinance = user ? canAccessFinance(user.role) : false;
   const [items, setItems] = useState<ClientRow[]>([]);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
@@ -49,11 +52,37 @@ export default function AdminClientsPage() {
   }, [q]);
 
   useEffect(() => {
-    loadClients();
-  }, [loadClients]);
+    if (!sessionLoading && allowed) {
+      loadClients();
+    } else if (!sessionLoading) {
+      setLoading(false);
+    }
+  }, [sessionLoading, allowed, loadClients]);
+
+  if (sessionLoading) {
+    return <div className="p-6 text-[13px] text-[#475569]">Проверка прав доступа...</div>;
+  }
+
+  if (!allowed) {
+    return (
+      <div className="p-6">
+        <div className="p-6 bg-[#FFFFFF] border border-[#D1DBE5] max-w-xl">
+          <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#B42318]">
+            403 / ДОСТУП ОГРАНИЧЕН
+          </div>
+          <h1 className="text-[18px] font-semibold mt-1">
+            База клиентов недоступна для роли «Клиент»
+          </h1>
+          <p className="text-[13px] text-[#475569] mt-2">
+            Персональные данные клиентов открыты только для менеджеров и владельца.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <AdminShell adminSlug={params.adminSlug}>
+    <>
       <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5] flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
@@ -89,7 +118,9 @@ export default function AdminClientsPage() {
                 <th className="px-4 py-2.5">Район / Адрес</th>
                 <th className="px-4 py-2.5">Telegram</th>
                 <th className="px-4 py-2.5 text-right">Заявок</th>
-                <th className="px-4 py-2.5 text-right">Оборот (UZS)</th>
+                {showFinance && (
+                  <th className="px-4 py-2.5 text-right">Оборот (UZS)</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#D1DBE5] text-[13px]">
@@ -149,9 +180,11 @@ export default function AdminClientsPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono-tabular font-medium">
-                      {formatUzs(c.stats.totalSpentUzs)}
-                    </td>
+                    {showFinance && (
+                      <td className="px-4 py-2 text-right font-mono-tabular font-medium">
+                        {formatUzs(c.stats.totalSpentUzs)}
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
@@ -159,6 +192,15 @@ export default function AdminClientsPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+}
+
+export default function AdminClientsPage() {
+  const params = useParams<{ adminSlug: string }>();
+  return (
+    <AdminShell adminSlug={params.adminSlug}>
+      <ClientsContent />
     </AdminShell>
   );
 }

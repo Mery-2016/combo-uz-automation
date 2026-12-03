@@ -6,8 +6,11 @@ CREATE TABLE IF NOT EXISTS "admins" (
   "login" varchar(64) NOT NULL UNIQUE,
   "password_hash" text NOT NULL,
   "role" varchar(16) DEFAULT 'owner' NOT NULL,
+  "is_active" boolean DEFAULT true NOT NULL,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+
+ALTER TABLE "admins" ADD COLUMN IF NOT EXISTS "is_active" boolean DEFAULT true NOT NULL;
 
 CREATE TABLE IF NOT EXISTS "clients" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

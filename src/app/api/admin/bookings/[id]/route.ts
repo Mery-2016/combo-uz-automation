@@ -13,7 +13,7 @@ import {
   specialists,
   type NotificationEvent,
 } from '@/db/schema';
-import { requireAdminFromRequest } from '@/lib/auth';
+import { canAccessFinance, requireRoleFromRequest } from '@/lib/rbac-server';
 import {
   buildInfoChangedMessage,
   buildStatusChangedMessage,
@@ -40,10 +40,9 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner', 'manager', 'client']);
+  if (auth.errorResponse) return auth.errorResponse;
+  const session = auth.session;
 
   const { id } = await context.params;
   const bookingId = Number(id);
@@ -77,17 +76,19 @@ export async function GET(
     .orderBy(desc(notificationLogs.sentAt))
     .limit(30);
 
-  return NextResponse.json({ ...row, logs });
+  return NextResponse.json({
+    ...row,
+    accounting: canAccessFinance(session.role) ? row.accounting : null,
+    logs,
+  });
 }
 
 export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner', 'manager']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   const { id } = await context.params;
   const bookingId = Number(id);

@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/db';
 import { catalogSystems } from '@/db/schema';
-import { requireAdminFromRequest } from '@/lib/auth';
+import { requireRoleFromRequest } from '@/lib/rbac-server';
 import { mapCatalogRowToDTO } from '@/lib/catalog';
 
 const patchCatalogSchema = z.object({
@@ -30,10 +30,8 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   const { id } = await context.params;
   const itemId = Number(id);

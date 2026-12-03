@@ -3,9 +3,10 @@
 import { Check, ExternalLink, Eye, EyeOff, Pencil, Plus, SunDim, X } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminShell, useAdminSession } from '@/components/admin/AdminShell';
 import type { CatalogSystemDTO } from '@/lib/catalog';
 import { formatUzs } from '@/lib/constants';
+import { canManageCatalog } from '@/lib/rbac';
 
 interface CatalogFormState {
   dbId: number | null;
@@ -88,8 +89,9 @@ function emptyCreateForm(nextNumber: number): CatalogFormState {
   };
 }
 
-export default function AdminCatalogPage() {
-  const params = useParams<{ adminSlug: string }>();
+function CatalogContent() {
+  const { user } = useAdminSession();
+  const canEdit = user ? canManageCatalog(user.role) : false;
   const [items, setItems] = useState<CatalogSystemDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingForm, setEditingForm] = useState<CatalogFormState | null>(null);
@@ -199,7 +201,7 @@ export default function AdminCatalogPage() {
   }
 
   return (
-    <AdminShell adminSlug={params.adminSlug}>
+    <>
       <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5] flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#475569]">
@@ -219,17 +221,19 @@ export default function AdminCatalogPage() {
             <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
             Открыть каталог на сайте
           </a>
-          <button
-            type="button"
-            onClick={() => {
-              setFormError(null);
-              setEditingForm(emptyCreateForm(items.length + 1));
-            }}
-            className="h-9 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" strokeWidth={1.5} />
-            Добавить систему
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                setFormError(null);
+                setEditingForm(emptyCreateForm(items.length + 1));
+              }}
+              className="h-9 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              Добавить систему
+            </button>
+          )}
         </div>
       </div>
 
@@ -334,37 +338,39 @@ export default function AdminCatalogPage() {
                   </div>
                 </div>
 
-                <div className="px-4 py-3 border-t border-[#D1DBE5] bg-[#FFFFFF] flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleActive(item)}
-                    className="h-8 px-3 border border-[#D1DBE5] text-[12px] font-medium text-[#475569] hover:text-[#0B0E14] hover:border-[#0B0E14] rounded-[2px] inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {item.isActive ? (
-                      <>
-                        <EyeOff className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        Скрыть с сайта
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        Показать на сайте
-                      </>
-                    )}
-                  </button>
+                {canEdit && (
+                  <div className="px-4 py-3 border-t border-[#D1DBE5] bg-[#FFFFFF] flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleActive(item)}
+                      className="h-8 px-3 border border-[#D1DBE5] text-[12px] font-medium text-[#475569] hover:text-[#0B0E14] hover:border-[#0B0E14] rounded-[2px] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {item.isActive ? (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          Скрыть с сайта
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          Показать на сайте
+                        </>
+                      )}
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFormError(null);
-                      setEditingForm(dtoToForm(item));
-                    }}
-                    className="h-8 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[12px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    Изменить параметры
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormError(null);
+                        setEditingForm(dtoToForm(item));
+                      }}
+                      className="h-8 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[12px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      Изменить параметры
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -690,6 +696,15 @@ export default function AdminCatalogPage() {
           </div>
         </div>
       )}
+    </>
+  );
+}
+
+export default function AdminCatalogPage() {
+  const params = useParams<{ adminSlug: string }>();
+  return (
+    <AdminShell adminSlug={params.adminSlug}>
+      <CatalogContent />
     </AdminShell>
   );
 }

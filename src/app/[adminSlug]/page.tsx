@@ -9,8 +9,9 @@ import {
 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminShell, useAdminSession } from '@/components/admin/AdminShell';
 import { BookingDrawer } from '@/components/admin/BookingDrawer';
+import { canAccessFinance, canManageBookings } from '@/lib/rbac';
 import {
   BOOKING_STATUSES,
   PRODUCT_INTERESTS,
@@ -81,8 +82,10 @@ function getStatusBadgeStyle(status: BookingStatus): string {
   }
 }
 
-export default function AdminDashboardPage() {
-  const params = useParams<{ adminSlug: string }>();
+function BookingsDashboardContent() {
+  const { user } = useAdminSession();
+  const canCreate = user ? canManageBookings(user.role) : false;
+  const showFinance = user ? canAccessFinance(user.role) : false;
   const [rows, setRows] = useState<BookingRow[]>([]);
   const [specialistsList, setSpecialistsList] = useState<Array<{ id: number; fullName: string }>>([]);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
@@ -175,7 +178,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <AdminShell adminSlug={params.adminSlug}>
+    <>
       {/* Top Bar */}
       <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D1DBE5] flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -195,19 +198,25 @@ export default function AdminDashboardPage() {
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
             Обновить
           </button>
-          <button
-            type="button"
-            onClick={() => setShowNewModal(true)}
-            className="h-9 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" strokeWidth={1.5} />
-            Новая заявка
-          </button>
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => setShowNewModal(true)}
+              className="h-9 px-4 bg-[#0B6E99] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[#0B0E14] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              Новая заявка
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 4-cell KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-[#FFFFFF] border-b border-[#D1DBE5]">
+      {/* KPI Strip */}
+      <div
+        className={`grid grid-cols-2 ${
+          showFinance ? 'lg:grid-cols-4' : 'lg:grid-cols-2'
+        } bg-[#FFFFFF] border-b border-[#D1DBE5]`}
+      >
         <div className="p-4 border-b lg:border-b-0 border-r border-[#D1DBE5]">
           <div className="text-[12px] text-[#475569]">Выезды сегодня</div>
           <div className="mt-1 flex items-baseline gap-2">
@@ -221,7 +230,7 @@ export default function AdminDashboardPage() {
             )}
           </div>
         </div>
-        <div className="p-4 border-b lg:border-b-0 lg:border-r border-[#D1DBE5]">
+        <div className={`p-4 border-b lg:border-b-0 ${showFinance ? 'lg:border-r' : ''} border-[#D1DBE5]`}>
           <div className="text-[12px] text-[#475569]">Новые заявки</div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="font-mono-tabular text-[24px] font-semibold text-[#B4690E]">
@@ -230,18 +239,22 @@ export default function AdminDashboardPage() {
             <span className="text-[12px] text-[#475569]">требуют подтверждения</span>
           </div>
         </div>
-        <div className="p-4 border-r border-[#D1DBE5]">
-          <div className="text-[12px] text-[#475569]">Выручка за месяц</div>
-          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#0B0E14]">
-            {formatUzs(summary?.totalRevenueUzs ?? 0)}
-          </div>
-        </div>
-        <div className="p-4">
-          <div className="text-[12px] text-[#475569]">Остаток к доплате</div>
-          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#1F6E43]">
-            {formatUzs(summary?.remainingBalanceUzs ?? 0)}
-          </div>
-        </div>
+        {showFinance && (
+          <>
+            <div className="p-4 border-r border-[#D1DBE5]">
+              <div className="text-[12px] text-[#475569]">Выручка за месяц</div>
+              <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#0B0E14]">
+                {formatUzs(summary?.totalRevenueUzs ?? 0)}
+              </div>
+            </div>
+            <div className="p-4">
+              <div className="text-[12px] text-[#475569]">Остаток к доплате</div>
+              <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#1F6E43]">
+                {formatUzs(summary?.remainingBalanceUzs ?? 0)}
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Filter Bar */}
@@ -317,7 +330,9 @@ export default function AdminDashboardPage() {
                 <th className="px-3.5 py-2.5">Район / Адрес</th>
                 <th className="px-3.5 py-2.5">Специалист</th>
                 <th className="px-3.5 py-2.5">Статус</th>
-                <th className="px-3.5 py-2.5 text-right">Сумма / Аванс</th>
+                {showFinance && (
+                  <th className="px-3.5 py-2.5 text-right">Сумма / Аванс</th>
+                )}
                 <th className="px-3.5 py-2.5">Канал</th>
               </tr>
             </thead>
@@ -388,16 +403,18 @@ export default function AdminDashboardPage() {
                           {STATUS_LABELS[row.booking.status].ru}
                         </span>
                       </td>
-                      <td className="px-3.5 py-2 text-right font-mono-tabular whitespace-nowrap">
-                        <div className="text-[#0B0E14]">
-                          {total > 0 ? formatUzs(total) : '—'}
-                        </div>
-                        {prepay > 0 && (
-                          <div className="text-[11px] text-[#1F6E43]">
-                            ав. {formatUzs(prepay)}
+                      {showFinance && (
+                        <td className="px-3.5 py-2 text-right font-mono-tabular whitespace-nowrap">
+                          <div className="text-[#0B0E14]">
+                            {total > 0 ? formatUzs(total) : '—'}
                           </div>
-                        )}
-                      </td>
+                          {prepay > 0 && (
+                            <div className="text-[11px] text-[#1F6E43]">
+                              ав. {formatUzs(prepay)}
+                            </div>
+                          )}
+                        </td>
+                      )}
                       <td className="px-3.5 py-2 whitespace-nowrap">
                         <div className="text-[12px] text-[#0B0E14]">
                           {SOURCE_LABELS[row.booking.source].ru}
@@ -598,6 +615,15 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+    </>
+  );
+}
+
+export default function AdminDashboardPage() {
+  const params = useParams<{ adminSlug: string }>();
+  return (
+    <AdminShell adminSlug={params.adminSlug}>
+      <BookingsDashboardContent />
     </AdminShell>
   );
 }

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/db';
 import { catalogSystems } from '@/db/schema';
-import { requireAdminFromRequest } from '@/lib/auth';
+import { requireRoleFromRequest } from '@/lib/rbac-server';
 import { getCatalogSystems, mapCatalogRowToDTO } from '@/lib/catalog';
 
 const createCatalogSchema = z.object({
@@ -31,20 +31,16 @@ const createCatalogSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner', 'manager', 'client']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   const items = await getCatalogSystems({ includeInactive: true });
   return NextResponse.json({ items });
 }
 
 export async function POST(req: NextRequest) {
-  const session = await requireAdminFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRoleFromRequest(req, ['owner']);
+  if (auth.errorResponse) return auth.errorResponse;
 
   const body = await req.json().catch(() => null);
   const parsed = createCatalogSchema.safeParse(body);

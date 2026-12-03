@@ -34,18 +34,33 @@ async function main() {
 
   const login = process.env.SEED_ADMIN_LOGIN || 'admin';
   const password = process.env.SEED_ADMIN_PASSWORD || 'ComboAdmin2026!';
-  const passwordHash = await bcrypt.hash(password, 12);
+  const managerPassword = process.env.SEED_MANAGER_PASSWORD || 'ComboManager2026!';
+  const clientPassword = process.env.SEED_CLIENT_PASSWORD || 'ComboClient2026!';
 
-  const existingAdmin = await db.select().from(admins).where(eq(admins.login, login)).limit(1);
-  if (existingAdmin.length === 0) {
-    await db.insert(admins).values({
-      login,
-      passwordHash,
-      role: 'owner',
-    });
-    console.log(`[seed] Created admin account: ${login}`);
-  } else {
-    console.log(`[seed] Admin account already exists: ${login}`);
+  const seedAccounts = [
+    { login, password, role: 'owner' as const },
+    { login: 'manager', password: managerPassword, role: 'manager' as const },
+    { login: 'client', password: clientPassword, role: 'client' as const },
+  ];
+
+  for (const acc of seedAccounts) {
+    const existingAcc = await db
+      .select({ id: admins.id })
+      .from(admins)
+      .where(eq(admins.login, acc.login))
+      .limit(1);
+    if (existingAcc.length === 0) {
+      const hash = await bcrypt.hash(acc.password, 12);
+      await db.insert(admins).values({
+        login: acc.login,
+        passwordHash: hash,
+        role: acc.role,
+        isActive: true,
+      });
+      console.log(`[seed] Created ${acc.role} account: ${acc.login}`);
+    } else {
+      console.log(`[seed] Account already exists: ${acc.login}`);
+    }
   }
 
   // Seed slot rules for days 0..6 (0 = Sunday inactive by default, 1..6 active)
