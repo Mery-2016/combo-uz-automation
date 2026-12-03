@@ -215,21 +215,35 @@ function FinanceContent() {
             {districtEntries.length === 0 ? (
               <div className="text-[13px] text-[#475569]">Нет данных за выбранный период.</div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {districtEntries.map(([dist, info]) => (
-                  <div
-                    key={dist}
-                    className="px-3 py-2 border border-[#D1DBE5] flex items-center justify-between text-[13px]"
-                  >
-                    <span>
-                      {DISTRICT_LABELS[dist as keyof typeof DISTRICT_LABELS]?.ru || dist}{' '}
-                      <span className="font-mono-tabular text-[#475569]">({info.count})</span>
-                    </span>
-                    <span className="font-mono-tabular font-medium">
-                      {formatUzs(info.revenueUzs)}
-                    </span>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {(() => {
+                  const maxRev = Math.max(1, ...districtEntries.map(([, v]) => v.revenueUzs));
+                  return districtEntries.map(([dist, info]) => {
+                    const pct = Math.max(4, Math.round((info.revenueUzs / maxRev) * 100));
+                    return (
+                      <div
+                        key={dist}
+                        className="px-3 py-2 border border-[#D1DBE5] space-y-1.5 text-[13px]"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span>
+                            {DISTRICT_LABELS[dist as keyof typeof DISTRICT_LABELS]?.ru || dist}{' '}
+                            <span className="font-mono-tabular text-[#475569]">({info.count})</span>
+                          </span>
+                          <span className="font-mono-tabular font-medium">
+                            {formatUzs(info.revenueUzs)}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full bg-[#EBF1F6] overflow-hidden">
+                          <div
+                            className="h-full bg-[#0B6E99] transition-all duration-300"
+                            style={{ width: `${info.revenueUzs > 0 ? pct : 0}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             )}
           </div>

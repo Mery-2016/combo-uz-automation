@@ -15,7 +15,9 @@ import {
   SlidersHorizontal,
   Sun,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useEffect, useRef, useState } from 'react';
 import type { ClientLanguage } from '@/db/schema';
 import type { CatalogSystemDTO } from '@/lib/catalog';
 import {
@@ -29,6 +31,7 @@ import {
 import { LANDING_COPY } from '@/lib/landing-i18n';
 import type { DaySlotsResult } from '@/lib/slots';
 import { BookingAssistant } from './BookingAssistant';
+import { HeroLightSimulator } from './HeroLightSimulator';
 import { MountSchematicSvg } from './MountSchematics';
 import { PriceListPanel } from './PriceListPanel';
 
@@ -57,6 +60,7 @@ export function LandingClient({
   botUsername,
   storeInfo,
 }: LandingClientProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const [lang, setLang] = useState<ClientLanguage>('ru');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [days, setDays] = useState<DaySlotsResult[]>(initialDays);
@@ -113,6 +117,125 @@ export function LandingClient({
         document.documentElement.dataset.theme = savedTheme;
       }
     }
+  }, []);
+
+  // GSAP ScrollTrigger & Hero Motion Choreography (respects prefers-reduced-motion)
+  useEffect(() => {
+    if (!rootRef.current) return;
+    gsap.registerPlugin(ScrollTrigger);
+
+    const mm = gsap.matchMedia();
+    const ctx = gsap.context(() => {
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        // 1. Hairline header scroll progress indicator
+        gsap.to('.scroll-progress-bar', {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.25,
+          },
+        });
+
+        // 2. Hero choreographed wave entrance (runs once, never blocks interaction)
+        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        heroTl
+          .from('.hero-eyebrow', { opacity: 0, x: -12, duration: 0.45 }, 0)
+          .from('.hero-title', { opacity: 0, y: 22, duration: 0.65 }, 0.04)
+          .from('.hero-subtitle', { opacity: 0, y: 16, duration: 0.55 }, 0.1)
+          .from(
+            '.hero-highlight',
+            { opacity: 0, y: 14, duration: 0.48, stagger: { amount: 0.16, from: 'start' } },
+            0.14
+          )
+          .from('.hero-nearest', { opacity: 0, y: 10, duration: 0.45 }, 0.2)
+          .from('.hero-cta', { opacity: 0, y: 12, duration: 0.5 }, 0.22);
+
+        // 3. Hero photo subtle scrub parallax
+        gsap.fromTo(
+          '.hero-photo-parallax',
+          { scale: 1.07, yPercent: -3 },
+          {
+            scale: 1,
+            yPercent: 4,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.hero-section',
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.6,
+            },
+          }
+        );
+
+        // 4. Batched catalog card reveal
+        ScrollTrigger.batch('.catalog-card', {
+          interval: 0.08,
+          batchMax: 3,
+          once: true,
+          start: 'top 90%',
+          onEnter: (batch) => {
+            gsap.fromTo(
+              batch,
+              { opacity: 0, y: 24 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.55,
+                ease: 'power3.out',
+                stagger: 0.07,
+                overwrite: true,
+              }
+            );
+          },
+        });
+
+        // 5. Mounting schematics wave entrance
+        ScrollTrigger.batch('.mount-card', {
+          interval: 0.08,
+          batchMax: 4,
+          once: true,
+          start: 'top 88%',
+          onEnter: (batch) => {
+            gsap.fromTo(
+              batch,
+              { opacity: 0, y: 22 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.52,
+                ease: 'power3.out',
+                stagger: 0.08,
+                overwrite: true,
+              }
+            );
+          },
+        });
+
+        // 6. Section headers & calculator reveal
+        gsap.utils.toArray<HTMLElement>('.reveal-block').forEach((el) => {
+          gsap.from(el, {
+            opacity: 0,
+            y: 20,
+            duration: 0.58,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 88%',
+              once: true,
+            },
+          });
+        });
+      });
+    }, rootRef);
+
+    return () => {
+      ctx.revert();
+      mm.revert();
+    };
   }, []);
 
   function switchLanguage(next: ClientLanguage) {
@@ -266,9 +389,9 @@ export function LandingClient({
   const botUrl = `https://t.me/${botUsername}`;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Header (64px, 1px bottom border) */}
-      <header className="sticky top-0 z-40 h-16 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)]">
+    <div ref={rootRef} className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Header (64px, 1px bottom border + scrubbed scroll bar) */}
+      <header className="sticky top-0 z-40 h-16 bg-[var(--bg-canvas)]/92 backdrop-blur-md border-b border-[var(--border-hairline)]">
         <div className="max-w-[1320px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <a href="#" className="inline-flex items-center shrink-0">
             <img
@@ -279,16 +402,16 @@ export function LandingClient({
           </a>
 
           <nav className="hidden md:flex items-center gap-7 text-[14px] font-medium text-[var(--text-secondary)]">
-            <a href="#systems" className="hover:text-[var(--text-primary)] transition-colors">
+            <a href="#systems" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
               {t.nav.systems}
             </a>
-            <a href="#mounting" className="hover:text-[var(--text-primary)] transition-colors">
+            <a href="#mounting" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
               {t.nav.mounting}
             </a>
-            <a href="#booking" className="hover:text-[var(--text-primary)] transition-colors">
+            <a href="#booking" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
               {t.nav.booking}
             </a>
-            <a href="#contacts" className="hover:text-[var(--text-primary)] transition-colors">
+            <a href="#contacts" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
               {t.nav.contacts}
             </a>
           </nav>
@@ -346,33 +469,38 @@ export function LandingClient({
 
             <a
               href="#booking"
-              className="hidden sm:inline-flex items-center h-9 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] transition-colors"
+              className="btn-tactile hidden sm:inline-flex items-center h-9 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF]"
             >
               {t.nav.cta}
             </a>
           </div>
         </div>
+        {/* Precision scroll progress hairline */}
+        <div
+          aria-hidden="true"
+          className="scroll-progress-bar h-[2px] w-full bg-[var(--accent-logo)] origin-left scale-x-0"
+        />
       </header>
 
       {/* Hero (Asymmetric split 7 / 5) */}
-      <section className="border-b border-[var(--border-hairline)]">
+      <section className="hero-section border-b border-[var(--border-hairline)]">
         <div className="max-w-[1320px] mx-auto grid grid-cols-1 lg:grid-cols-12">
           {/* Left 7 cols */}
           <div className="lg:col-span-7 px-4 sm:px-6 py-10 lg:py-14 lg:border-r border-[var(--border-hairline)] flex flex-col justify-between gap-7">
             <div className="space-y-5">
-              <div className="inline-flex items-center gap-2 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] uppercase text-[var(--accent-brand)]">
+              <div className="hero-eyebrow inline-flex items-center gap-2 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] uppercase text-[var(--accent-brand)]">
                 <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
                 {t.hero.eyebrow}
               </div>
 
               <h1
-                className="font-semibold text-[var(--text-primary)] tracking-[-0.03em]"
+                className="hero-title font-semibold text-[var(--text-primary)] tracking-[-0.03em]"
                 style={{ fontSize: 'clamp(1.85rem, 3.1vw, 2.85rem)', lineHeight: 1.08 }}
               >
                 {t.hero.title}
               </h1>
 
-              <p className="text-[15px] sm:text-[16px] text-[var(--text-secondary)] max-w-[640px] leading-[1.6]">
+              <p className="hero-subtitle text-[15px] sm:text-[16px] text-[var(--text-secondary)] max-w-[640px] leading-[1.6]">
                 {t.hero.subtitle}
               </p>
 
@@ -381,7 +509,7 @@ export function LandingClient({
                 {t.hero.highlights.map((item) => (
                   <div
                     key={item.title}
-                    className="p-3.5 bg-[var(--bg-surface)] flex items-start gap-2.5"
+                    className="hero-highlight p-3.5 bg-[var(--bg-surface)] flex items-start gap-2.5"
                   >
                     <Check
                       className="w-4 h-4 text-[var(--accent-brand)] shrink-0 mt-0.5"
@@ -398,7 +526,7 @@ export function LandingClient({
               </div>
 
               {/* Live DB nearest slot indicator */}
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[2px]">
+              <div className="hero-nearest inline-flex items-center gap-2.5 px-3.5 py-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[2px]">
                 <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
                 <span className="text-[13px] text-[var(--text-secondary)]">
                   {t.hero.nearestPrefix}
@@ -411,18 +539,18 @@ export function LandingClient({
               </div>
             </div>
 
-            <div className="space-y-3 pt-1">
+            <div className="hero-cta space-y-3 pt-1">
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href="#booking"
-                  className="h-11 px-6 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] transition-colors inline-flex items-center gap-2"
+                  className="btn-tactile h-11 px-6 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-2"
                 >
                   <CalendarCheck className="w-4 h-4" strokeWidth={1.5} />
                   {t.hero.ctaPrimary}
                 </a>
                 <a
                   href="#calculator"
-                  className="h-11 px-5 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] transition-colors inline-flex items-center gap-2"
+                  className="btn-tactile h-11 px-5 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-2"
                 >
                   <Calculator className="w-4 h-4" strokeWidth={1.5} />
                   {t.hero.ctaSecondary}
@@ -452,15 +580,9 @@ export function LandingClient({
             </div>
           </div>
 
-          {/* Right 5 cols: Architectural product photo + specs bar */}
+          {/* Right 5 cols: Interactive Day-Night Architectural Showcase + specs bar */}
           <div className="lg:col-span-5 bg-[var(--bg-surface)] flex flex-col">
-            <div className="relative flex-1 min-h-[300px] lg:min-h-[420px] overflow-hidden border-t lg:border-t-0 border-[var(--border-hairline)]">
-              <img
-                src="/images/hero-combo.jpg"
-                alt="COMBO.UZ Day-Night architectural blinds"
-                className="w-full h-full object-cover animate-blind-reveal"
-              />
-            </div>
+            <HeroLightSimulator lang={lang} />
             <div className="grid grid-cols-3 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
               <div className="p-3.5 border-r border-[var(--border-hairline)]">
                 <div className="text-[11px] text-[var(--text-secondary)]">
@@ -494,7 +616,7 @@ export function LandingClient({
       {/* Section 01 / 04: Catalog of Systems */}
       <section id="systems" className="border-b border-[var(--border-hairline)]">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
+          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
                 {t.catalog.sectionIndex}
@@ -514,7 +636,7 @@ export function LandingClient({
               return (
                 <article
                   key={sys.id}
-                  className="border-b border-r border-[var(--border-hairline)] flex flex-col justify-between"
+                  className="catalog-card card-hover-lift border-b border-r border-[var(--border-hairline)] flex flex-col justify-between bg-[var(--bg-surface)]"
                 >
                   <div>
                     <div className="px-5 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between bg-[var(--bg-canvas)]">
@@ -532,7 +654,7 @@ export function LandingClient({
                       <img
                         src={sys.image}
                         alt={sys.title[lang]}
-                        className="w-full h-full object-cover animate-blind-reveal"
+                        className="card-photo-zoom w-full h-full object-cover"
                       />
                     </div>
 
@@ -631,7 +753,7 @@ export function LandingClient({
             </div>
 
             {/* Designer & Assistant 12th grid cell */}
-            <div className="border-b border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 flex flex-col justify-between">
+            <div className="catalog-card card-hover-lift border-b border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)]">
                   SYS // 12
@@ -659,7 +781,7 @@ export function LandingClient({
           {/* Online Cost Calculator */}
           <div
             id="calculator"
-            className="mt-8 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+            className="reveal-block mt-8 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
             <div className="px-5 py-4 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -772,7 +894,7 @@ export function LandingClient({
         className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
+          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
                 {t.mounting.sectionIndex}
@@ -790,7 +912,7 @@ export function LandingClient({
             {t.mounting.items.map((item) => (
               <div
                 key={item.id}
-                className="border-r border-b border-[var(--border-hairline)] p-5 flex flex-col justify-between gap-4"
+                className="mount-card card-hover-lift border-r border-b border-[var(--border-hairline)] p-5 flex flex-col justify-between gap-4 bg-[var(--bg-surface)]"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -819,7 +941,7 @@ export function LandingClient({
         className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
       >
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
+          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
                 {t.booking.sectionIndex}
@@ -833,7 +955,7 @@ export function LandingClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 border border-t-0 border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <div className="reveal-block grid grid-cols-1 lg:grid-cols-12 border border-t-0 border-[var(--border-hairline)] bg-[var(--bg-surface)]">
             {/* Left column: Date picker + Live Slots */}
             <div className="lg:col-span-6 p-6 lg:border-r border-b lg:border-b-0 border-[var(--border-hairline)] space-y-6">
               <div>

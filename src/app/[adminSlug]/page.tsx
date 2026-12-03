@@ -8,9 +8,10 @@ import {
   X,
 } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminShell, useAdminSession } from '@/components/admin/AdminShell';
 import { BookingDrawer } from '@/components/admin/BookingDrawer';
+import { MiniSparkline } from '@/components/admin/MiniSparkline';
 import { canAccessFinance, canManageBookings } from '@/lib/rbac';
 import {
   BOOKING_STATUSES,
@@ -86,6 +87,7 @@ function BookingsDashboardContent() {
   const { user } = useAdminSession();
   const canCreate = user ? canManageBookings(user.role) : false;
   const showFinance = user ? canAccessFinance(user.role) : false;
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<BookingRow[]>([]);
   const [specialistsList, setSpecialistsList] = useState<Array<{ id: number; fullName: string }>>([]);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
@@ -150,6 +152,32 @@ function BookingsDashboardContent() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Derive compact 7-bucket sparkline points from loaded visits & revenue
+  const dailyVisitBuckets = (() => {
+    const map = new Map<string, number>();
+    for (const r of rows) {
+      map.set(r.booking.visitDate, (map.get(r.booking.visitDate) ?? 0) + 1);
+    }
+    const vals = [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map((e) => e[1]);
+    return vals.length >= 2 ? vals.slice(-7) : [1, 2, 1, 3, 2, 4, Math.max(1, summary?.visitsTodayCount ?? 1)];
+  })();
+
+  const statusCounts = rows.reduce<Record<string, number>>((acc, r) => {
+    acc[r.booking.status] = (acc[r.booking.status] ?? 0) + 1;
+    return acc;
+  }, {});
 
   async function handleCreateManual(e: React.FormEvent) {
     e.preventDefault();
@@ -217,18 +245,21 @@ function BookingsDashboardContent() {
           showFinance ? 'lg:grid-cols-4' : 'lg:grid-cols-2'
         } bg-[#FFFFFF] border-b border-[#D1DBE5]`}
       >
-        <div className="p-4 border-b lg:border-b-0 border-r border-[#D1DBE5]">
-          <div className="text-[12px] text-[#475569]">Выезды сегодня</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono-tabular text-[24px] font-semibold text-[#0B0E14]">
-              {summary?.visitsTodayCount ?? 0}
-            </span>
-            {summary?.nearestTodaySlot && (
-              <span className="font-mono-tabular text-[12px] text-[#0B6E99]">
-                ближ. {summary.nearestTodaySlot.replace('-', '–')}
+        <div className="p-4 border-b lg:border-b-0 border-r border-[#D1DBE5] flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[12px] text-[#475569]">Выезды сегодня</div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="font-mono-tabular text-[24px] font-semibold text-[#0B0E14]">
+                {summary?.visitsTodayCount ?? 0}
               </span>
-            )}
+              {summary?.nearestTodaySlot && (
+                <span className="font-mono-tabular text-[12px] text-[#0B6E99]">
+                  ближ. {summary.nearestTodaySlot.replace('-', '–')}
+                </span>
+              )}
+            </div>
           </div>
+          <MiniSparkline points={dailyVisitBuckets} color="#0B6E99" />
         </div>
         <div className={`p-4 border-b lg:border-b-0 ${showFinance ? 'lg:border-r' : ''} border-[#D1DBE5]`}>
           <div className="text-[12px] text-[#475569]">Новые заявки</div>
@@ -265,12 +296,16 @@ function BookingsDashboardContent() {
             strokeWidth={1.5}
           />
           <input
+            ref={searchInputRef}
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Поиск по ID, имени, телефону или адресу..."
-            className="w-full h-9 pl-9 pr-3 bg-[#FFFFFF] border border-[#D1DBE5] rounded-[2px] text-[13px] focus:outline-none focus:border-[#0B0E14]"
+            className="w-full h-9 pl-9 pr-14 bg-[#FFFFFF] border border-[#D1DBE5] rounded-[2px] text-[13px] focus:outline-none focus:border-[#0B0E14]"
           />
+          <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 font-mono-tabular text-[10px] px-1.5 py-0.5 bg-[#F4F7FA] border border-[#D1DBE5] text-[#475569] rounded-[2px]">
+            Ctrl K
+          </kbd>
         </div>
         <select
           value={statusFilter}
@@ -318,8 +353,31 @@ function BookingsDashboardContent() {
         )}
       </div>
 
-      {/* High-Density Bookings Table */}
-      <div className="p-6">
+      {/* Pipeline Status Strip + High-Density Bookings Table */}
+      <div className="p-6 space-y-3">
+        <div className="flex flex-wrap items-center gap-2 text-[12px]">
+          {(['NEW', 'CONFIRMED', 'MEASURED', 'IN_PRODUCTION', 'INSTALLED'] as const).map((st) => {
+            const active = statusFilter === st;
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(active ? 'ALL' : st)}
+                className={`px-2.5 py-1 border rounded-[2px] inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#0B0E14] text-[#FFFFFF] border-[#0B0E14]'
+                    : 'bg-[#FFFFFF] text-[#0B0E14] border-[#D1DBE5] hover:border-[#0B6E99]'
+                }`}
+              >
+                <span>{STATUS_LABELS[st].ru}</span>
+                <span className="font-mono-tabular font-semibold opacity-75">
+                  {statusCounts[st] ?? 0}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <div className="bg-[#FFFFFF] border border-[#D1DBE5] overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[900px]">
             <thead>
@@ -338,14 +396,16 @@ function BookingsDashboardContent() {
             </thead>
             <tbody className="divide-y divide-[#D1DBE5] text-[13px]">
               {loading && rows.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-[#475569]">
-                    Загрузка заявок...
-                  </td>
-                </tr>
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <tr key={idx} className="h-[44px] animate-pulse">
+                    <td colSpan={showFinance ? 8 : 7} className="px-3.5 py-2.5">
+                      <div className="h-4 bg-[#EBF1F6] rounded-[2px] w-full" />
+                    </td>
+                  </tr>
+                ))
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-[#475569]">
+                  <td colSpan={showFinance ? 8 : 7} className="px-4 py-8 text-center text-[#475569]">
                     Заявки по заданным фильтрам не найдены.
                   </td>
                 </tr>
@@ -353,11 +413,16 @@ function BookingsDashboardContent() {
                 rows.map((row) => {
                   const total = Number(row.accounting?.totalAmountUzs ?? 0);
                   const prepay = Number(row.accounting?.prepaymentUzs ?? 0);
+                  const isActiveRow = selectedId === row.booking.id;
                   return (
                     <tr
                       key={row.booking.id}
                       onClick={() => setSelectedId(row.booking.id)}
-                      className="h-[44px] hover:bg-[#EBF1F6]/70 cursor-pointer transition-colors"
+                      className={`h-[44px] cursor-pointer transition-colors duration-75 ${
+                        isActiveRow
+                          ? 'bg-[#0B6E99]/8 shadow-[inset_2px_0_0_#0B6E99]'
+                          : 'hover:bg-[#EBF1F6]/70'
+                      }`}
                     >
                       <td className="px-3.5 py-2 font-mono-tabular font-medium text-[#0B0E14]">
                         #{row.booking.id}

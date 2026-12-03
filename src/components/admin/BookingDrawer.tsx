@@ -320,8 +320,8 @@ export function BookingDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[#0B0E14]/35">
-      <div className="w-full max-w-[480px] h-full bg-[#FFFFFF] border-l border-[#D1DBE5] flex flex-col">
+    <div className="animate-backdrop-in fixed inset-0 z-50 flex justify-end bg-[#0B0E14]/35 backdrop-blur-[2px]">
+      <div className="animate-drawer-in w-full max-w-[480px] h-full bg-[#FFFFFF] border-l border-[#D1DBE5] flex flex-col">
         {/* Drawer Header */}
         <div className="px-5 py-4 border-b border-[#D1DBE5] flex items-center justify-between bg-[#F4F7FA]">
           <div>

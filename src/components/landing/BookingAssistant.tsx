@@ -165,7 +165,7 @@ export function BookingAssistant({
         <button
           type="button"
           onClick={() => onOpenChange(true)}
-          className="fixed bottom-5 right-5 z-40 h-12 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] border border-[var(--border-strong)] rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] hover:border-[var(--accent-brand)] transition-colors flex items-center gap-2.5 cursor-pointer"
+          className="btn-tactile fixed bottom-5 right-5 z-40 h-12 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] border border-[var(--border-strong)] rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] hover:border-[var(--accent-brand)] flex items-center gap-2.5 cursor-pointer shadow-lg"
         >
           <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
           <Bot className="w-4 h-4" strokeWidth={1.5} />
@@ -176,8 +176,8 @@ export function BookingAssistant({
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-[#000000]/45">
-          <div className="w-full max-w-[460px] h-full bg-[var(--bg-surface)] border-l border-[var(--border-hairline)] flex flex-col">
+        <div className="animate-backdrop-in fixed inset-0 z-50 flex justify-end bg-[#000000]/45 backdrop-blur-[2px]">
+          <div className="animate-drawer-in w-full max-w-[460px] h-full bg-[var(--bg-surface)] border-l border-[var(--border-hairline)] flex flex-col">
             {/* Header */}
             <div className="px-5 py-4 bg-[var(--bg-rail)] text-[#FFFFFF] flex items-center justify-between border-b border-[var(--border-hairline)]">
               <div className="flex items-center gap-2.5">
@@ -213,13 +213,8 @@ export function BookingAssistant({
             </div>
 
             {/* Active Draft Summary Bar */}
-            {(draft.specialistName || draft.visitDate || draft.district) && (
+            {(draft.visitDate || draft.district) && (
               <div className="px-4 py-2 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] font-mono-tabular text-[11px] text-[var(--text-secondary)] flex flex-wrap gap-x-3 gap-y-1">
-                {draft.specialistName && (
-                  <span className="text-[var(--text-primary)] font-semibold">
-                    {draft.specialistName}
-                  </span>
-                )}
                 {draft.visitDate && (
                   <span>
                     {formatDateDots(draft.visitDate)}

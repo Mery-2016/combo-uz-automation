@@ -16,6 +16,11 @@
   --status-success: #0E7A56;
   --status-warning: #B4690E;
   --status-danger: #B42318;
+
+  /* Custom precision easing curves (Emil Kowalski / architectural motion scale) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 [data-theme="dark"] {
@@ -54,16 +59,78 @@
     font-size: 15px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
-    transition: background-color 180ms ease, color 180ms ease;
+    transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
   }
 }
 
 .font-mono-tabular {
   font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 
-/* Functional blind-lowering reveal animation (320ms) */
+/* Tactile button press and step response */
+.btn-tactile {
+  transition: transform 140ms var(--ease-out), background-color 180ms var(--ease-out),
+    color 180ms var(--ease-out), border-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+.btn-tactile:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* Nav link underline draw */
+.nav-link-draw {
+  position: relative;
+}
+
+.nav-link-draw::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background-color: var(--accent-logo);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms var(--ease-out);
+}
+
+.nav-link-draw:hover::after {
+  transform: scaleX(1);
+}
+
+/* Architectural catalog card lift + contained photo zoom */
+.card-hover-lift {
+  transition: transform 220ms var(--ease-out), border-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+}
+
+.card-hover-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-brand);
+  box-shadow: 0 10px 28px -12px rgba(11, 14, 20, 0.16);
+}
+
+[data-theme="dark"] .card-hover-lift:hover {
+  box-shadow: 0 12px 30px -12px rgba(44, 227, 246, 0.14);
+}
+
+.card-photo-zoom {
+  transition: transform 420ms var(--ease-out);
+  will-change: transform;
+}
+
+.card-hover-lift:hover .card-photo-zoom {
+  transform: scale(1.035);
+}
+
+/* Functional blind-lowering reveal animation */
 @keyframes blindReveal {
   from {
     clip-path: inset(0 0 100% 0);
@@ -74,11 +141,71 @@
 }
 
 .animate-blind-reveal {
-  animation: blindReveal 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: blindReveal 480ms var(--ease-out) forwards;
+}
+
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 280ms var(--ease-drawer) forwards;
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-modal-in {
+  animation: modalPopIn 220ms var(--ease-out) forwards;
+}
+
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-backdrop-in {
+  animation: backdropFade 180ms ease-out forwards;
 }
 
 .tab-underline-transition {
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 180ms var(--ease-out),
+    width 180ms var(--ease-out),
+    border-color 180ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .btn-tactile:hover:not(:disabled),
+  .card-hover-lift:hover,
+  .card-hover-lift:hover .card-photo-zoom {
+    transform: none;
+  }
+  .animate-blind-reveal,
+  .animate-drawer-in,
+  .animate-modal-in,
+  .animate-backdrop-in {
+    animation: none;
+  }
 }
