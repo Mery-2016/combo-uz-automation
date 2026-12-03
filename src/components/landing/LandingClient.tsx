@@ -623,42 +623,69 @@ export function LandingClient({
 
   return (
     <div ref={rootRef} className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Minimal Architectural Header + Scroll Progress Hairline */}
-      <header className="sticky top-0 z-40 h-16 bg-[var(--bg-canvas)]/92 backdrop-blur-md border-b border-[var(--border-hairline)]">
-        <div className="max-w-[1380px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-          <a href="#hero" className="inline-flex items-center shrink-0">
+      {/* Architectural Obsidian Glass Header + Telemetry Rail */}
+      <header className="sticky top-0 z-40 bg-[#070A0F]/84 backdrop-blur-xl text-[#FFFFFF] border-b border-white/10">
+        {/* Top Micro Telemetry Rail */}
+        <div className="hidden sm:flex items-center justify-between max-w-[1380px] mx-auto px-4 sm:px-6 h-7 border-b border-white/[0.07] font-mono-tabular text-[10px] tracking-[0.09em] uppercase text-[#94A3B8]">
+          <div className="inline-flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2CE3F6] animate-pulse" />
+            <span>COMBO.UZ // ATELIER · ТАШКЕНТ UTC+5</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <span>{lang === 'uz' ? '24 SOATDA TASHRIF · 1–4 KUN' : '24Ч ВЫЕЗД · 1–4 ДНЯ ЦЕХ'}</span>
+            <a
+              href={`tel:${storeInfo.phone.replace(/\s+/g, '')}`}
+              className="text-[#2CE3F6] hover:text-[#FFFFFF] transition-colors font-semibold"
+            >
+              {storeInfo.phone}
+            </a>
+          </div>
+        </div>
+
+        {/* Main Navigation Bar */}
+        <div className="max-w-[1380px] mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+          <a href="#hero" className="inline-flex items-center gap-3 shrink-0 group">
             <img
-              src={theme === 'dark' ? '/images/logo-dark.png' : '/images/logo-light.png'}
+              src="/images/logo-dark.png"
               alt="COMBO.UZ"
-              className="h-9 sm:h-10 w-auto object-contain"
+              className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
             />
           </a>
 
-          <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium text-[var(--text-secondary)]">
-            {compassItems.slice(1).map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className={`nav-link-draw inline-flex items-center gap-1.5 transition-colors ${
-                  activeSection === item.id
-                    ? 'text-[var(--text-primary)] font-semibold'
-                    : 'hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <span className="font-mono-tabular text-[11px] text-[var(--accent-brand)]">
-                  {item.index}
-                </span>
-                <span>{item.label}</span>
-              </a>
-            ))}
+          {/* Centered Framed Pill Dock */}
+          <nav className="hidden md:flex items-center gap-1 p-1 bg-[#0B0E14]/90 border border-[#232D3D] rounded-[2px]">
+            {compassItems.slice(1).map((item) => {
+              const active = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className={`px-3 py-1.5 text-[12px] font-medium rounded-[2px] inline-flex items-center gap-1.5 transition-all ${
+                    active
+                      ? 'bg-[#14A9CE] text-[#0B0E14] font-semibold'
+                      : 'text-[#CBD5E1] hover:text-[#FFFFFF] hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <span
+                    className={`font-mono-tabular text-[10px] ${
+                      active ? 'text-[#0B0E14]' : 'text-[#2CE3F6]'
+                    }`}
+                  >
+                    {item.index}
+                  </span>
+                  <span>{item.label}</span>
+                </a>
+              );
+            })}
           </nav>
 
+          {/* Right Controls & High-Contrast CTA */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="btn-tactile w-9 h-8 flex items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] rounded-[2px] cursor-pointer"
+              className="btn-tactile w-9 h-8 flex items-center justify-center border border-[#232D3D] bg-[#0B0E14]/80 text-[#E2E8F0] hover:border-[#2CE3F6] hover:text-[#2CE3F6] rounded-[2px] cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4" strokeWidth={1.5} />
@@ -667,26 +694,26 @@ export function LandingClient({
               )}
             </button>
 
-            <div className="flex items-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] rounded-[2px]">
+            <div className="flex items-center border border-[#232D3D] bg-[#0B0E14]/80 rounded-[2px]">
               <button
                 type="button"
                 onClick={() => switchLanguage('ru')}
                 className={`px-2.5 h-8 font-mono-tabular text-[12px] font-medium cursor-pointer border-b-2 tab-underline-transition ${
                   lang === 'ru'
-                    ? 'border-[var(--accent-logo)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'border-[#2CE3F6] text-[#FFFFFF]'
+                    : 'border-transparent text-[#94A3B8] hover:text-[#FFFFFF]'
                 }`}
               >
                 RU
               </button>
-              <div className="w-[1px] h-4 bg-[var(--border-hairline)]" />
+              <div className="w-[1px] h-4 bg-[#232D3D]" />
               <button
                 type="button"
                 onClick={() => switchLanguage('uz')}
                 className={`px-2.5 h-8 font-mono-tabular text-[12px] font-medium cursor-pointer border-b-2 tab-underline-transition ${
                   lang === 'uz'
-                    ? 'border-[var(--accent-logo)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'border-[#2CE3F6] text-[#FFFFFF]'
+                    : 'border-transparent text-[#94A3B8] hover:text-[#FFFFFF]'
                 }`}
               >
                 UZ
@@ -695,75 +722,113 @@ export function LandingClient({
 
             <a
               href="#booking"
-              className="btn-tactile hidden sm:inline-flex items-center h-9 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF]"
+              className="btn-tactile hidden sm:inline-flex items-center gap-1.5 h-9 px-4 bg-[#14A9CE] text-[#0B0E14] text-[12px] font-semibold rounded-[2px] hover:bg-[#2CE3F6] shadow-[0_0_20px_-6px_rgba(44,227,246,0.55)]"
             >
-              {t.nav.cta}
+              <span>{t.nav.cta}</span>
+              <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2} />
             </a>
           </div>
         </div>
         <div
           aria-hidden="true"
-          className="scroll-progress-bar h-[2px] w-full bg-[var(--accent-logo)] origin-left scale-x-0"
+          className="scroll-progress-bar h-[2px] w-full bg-[#2CE3F6] origin-left scale-x-0"
         />
       </header>
 
-      {/* HERO: Asymmetric Left Editorial Typography + Right Dark Optical Day-Night Window */}
-      <section id="hero" className="border-b border-[var(--border-hairline)] blueprint-grid-subtle">
-        <div className="max-w-[1380px] mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12">
-            {/* Left 7 cols: Concise Editorial Type, Interactive 4-Chip Strip & Primary CTAs */}
-            <div className="lg:col-span-7 px-4 sm:px-8 lg:px-12 py-10 lg:py-16 flex flex-col justify-between gap-8 bg-[var(--bg-surface)]/92 backdrop-blur-xs lg:border-r border-[var(--border-hairline)]">
-              <div className="space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="hero-eyebrow inline-flex items-center gap-2 font-mono-tabular text-[11px] font-semibold tracking-[0.08em] uppercase text-[var(--accent-brand)]">
-                    <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
-                    {t.hero.eyebrow}
-                  </div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-logo)]" />
-                    <span className="text-[11px] text-[var(--text-secondary)]">
-                      {t.hero.nearestPrefix}
-                    </span>
-                    <span className="font-mono-tabular text-[11px] font-semibold text-[var(--text-primary)]">
-                      {nearest
-                        ? `${formatDateShort(nearest.date, lang)} · ${nearest.timeSlot.replace('-', '–')}`
-                        : t.hero.nearestFallback}
-                    </span>
-                  </div>
-                </div>
+      {/* HERO: Full-Bleed Auto-Playing Muted Looped Background Video + Glass Architectural Atelier */}
+      <section
+        id="hero"
+        className="relative min-h-[calc(100vh-5.75rem)] flex items-center overflow-hidden bg-[#06080D] text-[#FFFFFF] border-b border-[#232D3D]"
+      >
+        {/* Background Video Canvas (Muted, Looped, No Controls, Full-Bleed 9:16 Cover) */}
+        <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
+          <img
+            src="/images/hero-combo.jpg"
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover opacity-35"
+          />
+          <div className="hero-photo-parallax absolute inset-0 will-change-transform">
+            <iframe
+              src="https://www.youtube.com/embed/LPNntFyBuTo?autoplay=1&mute=1&controls=0&loop=1&playlist=LPNntFyBuTo&playsinline=1&rel=0&disablekb=1&fs=0&modestbranding=1&iv_load_policy=3"
+              title="COMBO.UZ architectural showcase video"
+              allow="autoplay; encrypted-media; picture-in-picture"
+              tabIndex={-1}
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[max(100%,72vh)] aspect-[9/16] scale-[1.1] border-0 pointer-events-none"
+            />
+          </div>
 
-                <h1
-                  className="hero-title-reveal font-semibold text-[var(--text-primary)] tracking-[-0.03em]"
-                  style={{ fontSize: 'clamp(1.95rem, 3.5vw, 3.35rem)', lineHeight: 1.05 }}
-                >
-                  {t.hero.title}
-                </h1>
+          {/* Cinematic Multi-Stop Architectural Scrim & Grid Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#05070C]/92 via-[#070A10]/74 to-[#05070C]/48" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#05070C]/65 via-transparent to-[#05070C]/92" />
+          <div className="absolute inset-0 blueprint-grid-dark opacity-70" />
+        </div>
 
-                <p className="hero-subtitle text-[15px] sm:text-[17px] text-[var(--text-secondary)] font-medium">
-                  {t.hero.subtitle}
-                </p>
+        {/* Kinetic 10-Slat Architectural Aperture Shutter Reveal Overlay across Entire Hero */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 grid grid-rows-10"
+        >
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div
+              key={i}
+              className="hero-shutter-slat w-full h-full bg-[#06080D] border-b border-[#18202C] origin-top scale-y-0"
+            />
+          ))}
+        </div>
 
-                {/* Primary CTAs */}
-                <div className="hero-cta flex flex-wrap items-center gap-3 pt-1">
-                  <a
-                    href="#booking"
-                    className="btn-tactile h-12 px-6 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-2"
-                  >
-                    <CalendarCheck className="w-4 h-4" strokeWidth={1.5} />
-                    {t.hero.ctaPrimary}
-                  </a>
-                  <a
-                    href="#calculator"
-                    className="btn-tactile h-12 px-5 bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-[var(--text-primary)] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-2"
-                  >
-                    <Calculator className="w-4 h-4" strokeWidth={1.5} />
-                    {t.hero.ctaSecondary}
-                  </a>
-                </div>
+        {/* Subtle HUD Viewfinder Tag Top Corners */}
+        <div
+          aria-hidden="true"
+          className="hidden lg:flex items-center justify-between absolute top-4 inset-x-6 z-20 pointer-events-none font-mono-tabular text-[10px] tracking-[0.1em] uppercase text-[#94A3B8]"
+        >
+          <span>41.31°N · 69.27°E // STUDIO CAM</span>
+          <span className="inline-flex items-center gap-1.5 text-[#2CE3F6]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2CE3F6]" />
+            AMBIENT SHOWREEL
+          </span>
+        </div>
+
+        {/* Foreground Content Grid */}
+        <div className="relative z-20 max-w-[1380px] mx-auto w-full px-4 sm:px-6 py-10 lg:py-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left 7 cols: Monumental White Typography, Glowing CTAs & Glass Promise Strip */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="hero-eyebrow inline-flex items-center gap-2 px-3 py-1 bg-[#0B0E14]/75 backdrop-blur-md border border-[#2CE3F6]/40 font-mono-tabular text-[11px] font-semibold tracking-[0.08em] uppercase text-[#2CE3F6] rounded-[2px]">
+                <span className="w-2 h-2 bg-[#2CE3F6] inline-block" />
+                {t.hero.eyebrow}
               </div>
 
-              {/* Interactive 4-Chip Advantage Strip (Zero Paragraph Clutter!) */}
-              <div className="pt-5 border-t border-[var(--border-hairline)] space-y-3">
+              <h1
+                className="hero-title-reveal font-semibold text-[#FFFFFF] tracking-[-0.035em] drop-shadow-[0_2px_18px_rgba(0,0,0,0.45)]"
+                style={{ fontSize: 'clamp(2.1rem, 3.95vw, 3.65rem)', lineHeight: 1.04 }}
+              >
+                {t.hero.title}
+              </h1>
+
+              <p className="hero-subtitle text-[15px] sm:text-[18px] text-[#E2E8F0] font-medium max-w-[580px]">
+                {t.hero.subtitle}
+              </p>
+
+              {/* Glowing Primary & Translucent Glass Secondary CTAs */}
+              <div className="hero-cta flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  href="#booking"
+                  className="btn-tactile h-12 px-6 bg-[#14A9CE] text-[#0B0E14] text-[14px] font-semibold rounded-[2px] hover:bg-[#2CE3F6] shadow-[0_8px_28px_-8px_rgba(44,227,246,0.65)] inline-flex items-center gap-2"
+                >
+                  <CalendarCheck className="w-4 h-4" strokeWidth={1.7} />
+                  {t.hero.ctaPrimary}
+                </a>
+                <a
+                  href="#calculator"
+                  className="btn-tactile h-12 px-5 bg-[#0B0E14]/75 backdrop-blur-md border border-white/25 text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:border-[#2CE3F6] hover:text-[#2CE3F6] inline-flex items-center gap-2"
+                >
+                  <Calculator className="w-4 h-4" strokeWidth={1.5} />
+                  {t.hero.ctaSecondary}
+                </a>
+              </div>
+
+              {/* Translucent 4-Chip Interactive Advantage Dock */}
+              <div className="pt-4 space-y-2.5">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {t.hero.highlights.map((item, idx) => {
                     const active = activeHighlight === idx;
@@ -773,17 +838,20 @@ export function LandingClient({
                         type="button"
                         onMouseEnter={() => setActiveHighlight(idx)}
                         onClick={() => setActiveHighlight(idx)}
-                        className={`hero-chip-item text-left px-3 py-2 border rounded-[2px] transition-colors cursor-pointer ${
+                        className={`hero-chip-item text-left px-3 py-2 border backdrop-blur-md rounded-[2px] transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#0B0E14] text-[#FFFFFF] border-[#2CE3F6]'
-                            : 'bg-[var(--bg-canvas)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-brand)]'
+                            ? 'bg-[#14A9CE] text-[#0B0E14] border-[#2CE3F6]'
+                            : 'bg-[#0B0E14]/72 text-[#FFFFFF] border-white/15 hover:border-[#2CE3F6]'
                         }`}
                       >
                         <div className="flex items-center justify-between text-[10px] font-mono-tabular">
-                          <span className={active ? 'text-[#2CE3F6]' : 'text-[var(--accent-brand)]'}>
+                          <span className={active ? 'text-[#0B0E14] font-semibold' : 'text-[#2CE3F6]'}>
                             0{idx + 1}
                           </span>
-                          <Check className="w-3 h-3 text-[var(--accent-logo)]" strokeWidth={2} />
+                          <Check
+                            className={`w-3 h-3 ${active ? 'text-[#0B0E14]' : 'text-[#2CE3F6]'}`}
+                            strokeWidth={2}
+                          />
                         </div>
                         <div className="text-[12px] font-semibold mt-0.5 truncate">
                           {item.short}
@@ -793,23 +861,20 @@ export function LandingClient({
                   })}
                 </div>
 
-                {/* Single Crisp Contextual Detail Line */}
-                <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[13px]">
-                  <div className="flex items-center gap-2 text-[var(--text-primary)]">
-                    <span className="font-mono-tabular text-[11px] font-semibold text-[var(--accent-brand)]">
+                {/* Single Crisp Glass Detail Line */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 bg-[#0B0E14]/76 backdrop-blur-md border border-white/15 text-[12px] rounded-[2px]">
+                  <div className="flex items-center gap-2 text-[#FFFFFF]">
+                    <span className="font-mono-tabular text-[11px] font-semibold text-[#2CE3F6]">
                       0{activeHighlight + 1} //
                     </span>
-                    <span className="font-medium">{t.hero.highlights[activeHighlight].title}:</span>
-                    <span className="text-[var(--text-secondary)]">
-                      {t.hero.highlights[activeHighlight].desc}
-                    </span>
+                    <span className="text-[#E2E8F0]">{t.hero.highlights[activeHighlight].desc}</span>
                   </div>
 
                   <div className="flex items-center gap-3 text-[12px] shrink-0">
                     <button
                       type="button"
                       onClick={() => setAssistantOpen(true)}
-                      className="inline-flex items-center gap-1 text-[var(--accent-brand)] font-medium hover:text-[var(--text-primary)] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[#2CE3F6] font-medium hover:text-[#FFFFFF] cursor-pointer"
                     >
                       <Bot className="w-3.5 h-3.5" strokeWidth={1.5} />
                       AI-подбор
@@ -818,7 +883,7 @@ export function LandingClient({
                       href={botUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      className="inline-flex items-center gap-1 text-[#CBD5E1] hover:text-[#FFFFFF]"
                     >
                       <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
                       Mini App
@@ -828,11 +893,31 @@ export function LandingClient({
               </div>
             </div>
 
-            {/* Right 5 cols: Interactive Obsidian Day-Night Simulator + Spec Bar */}
-            <div className="lg:col-span-5 bg-[#0B0E14] flex flex-col">
-              <HeroLightSimulator lang={lang} />
-              <div className="grid grid-cols-3 border-t border-[#232D3D] bg-[#0B0E14] text-[#FFFFFF]">
-                <div className="hero-spec-cell p-3.5 border-r border-[#232D3D]">
+            {/* Right 5 cols: Floating Glass Studio Telemetry & Optical Preview Panel */}
+            <div className="lg:col-span-5 bg-[#0B0E14]/76 backdrop-blur-xl border border-white/15 shadow-2xl flex flex-col">
+              {/* Nearest Open Slot Header Strip */}
+              <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-[11px]">
+                  <span className="w-2 h-2 rounded-full bg-[#2CE3F6]" />
+                  <span className="text-[#94A3B8]">{t.hero.nearestPrefix}</span>
+                  <span className="font-mono-tabular font-semibold text-[#FFFFFF]">
+                    {nearest
+                      ? `${formatDateShort(nearest.date, lang)} · ${nearest.timeSlot.replace('-', '–')}`
+                      : t.hero.nearestFallback}
+                  </span>
+                </div>
+                <a
+                  href="#booking"
+                  className="font-mono-tabular text-[11px] text-[#2CE3F6] hover:underline shrink-0"
+                >
+                  {lang === 'uz' ? 'Yozilish →' : 'Занять →'}
+                </a>
+              </div>
+
+              <HeroLightSimulator lang={lang} compact />
+
+              <div className="grid grid-cols-3 border-t border-white/10 bg-[#070A0F]/85 text-[#FFFFFF]">
+                <div className="hero-spec-cell p-3 border-r border-white/10">
                   <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
                     {t.hero.specWidthLabel}
                   </div>
@@ -840,7 +925,7 @@ export function LandingClient({
                     {t.hero.specWidthVal}
                   </div>
                 </div>
-                <div className="hero-spec-cell p-3.5 border-r border-[#232D3D]">
+                <div className="hero-spec-cell p-3 border-r border-white/10">
                   <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
                     {t.hero.specFabricLabel}
                   </div>
@@ -848,7 +933,7 @@ export function LandingClient({
                     {t.hero.specFabricVal}
                   </div>
                 </div>
-                <div className="hero-spec-cell p-3.5">
+                <div className="hero-spec-cell p-3">
                   <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
                     {t.hero.specWarrantyLabel}
                   </div>
