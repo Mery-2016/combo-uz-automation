@@ -599,22 +599,17 @@ export function MiniAppClient({
                   </div>
 
                   <div className="flex gap-2 overflow-x-auto pb-1">
-                    {days.slice(0, 10).map((d) => {
-                      const openCount = d.slots.filter((s) => s.isAvailable).length;
-                      const disabled = d.isDayClosed || openCount === 0;
+                    {days.slice(0, 14).map((d) => {
                       const active = selectedDate === d.date;
                       return (
                         <button
                           key={d.date}
                           type="button"
-                          disabled={disabled}
                           onClick={() => handleSelectDate(d.date)}
                           className={`shrink-0 px-3 py-2 border rounded-[2px] text-left cursor-pointer ${
                             active
                               ? 'bg-[#14A9CE] text-[#0B0E14] border-[#2CE3F6]'
-                              : disabled
-                                ? 'bg-[#11161F] text-[#475569] border-[#232D3D] opacity-50'
-                                : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D]'
+                              : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D]'
                           }`}
                         >
                           <div className="font-mono-tabular text-[12px] font-semibold">
@@ -622,14 +617,10 @@ export function MiniAppClient({
                           </div>
                           <div
                             className={`font-mono-tabular text-[10px] ${
-                              active ? 'text-[#0B0E14]' : 'text-[#2CE3F6]'
+                              active ? 'text-[#0B0E14] font-semibold' : 'text-[#2CE3F6]'
                             }`}
                           >
-                            {d.isDayClosed
-                              ? lang === 'uz'
-                                ? 'Yopiq'
-                                : 'Выходной'
-                              : `${openCount} ${lang === 'uz' ? "bo'sh" : 'своб.'}`}
+                            {lang === 'uz' ? 'Bo‘sh' : 'Свободно'}
                           </div>
                         </button>
                       );
@@ -643,7 +634,6 @@ export function MiniAppClient({
                         <button
                           key={slot.timeSlot}
                           type="button"
-                          disabled={!slot.isAvailable}
                           onClick={() => {
                             window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light');
                             setSelectedSlot(slot.timeSlot);
@@ -651,14 +641,12 @@ export function MiniAppClient({
                           className={`h-10 px-3 border rounded-[2px] flex items-center justify-between font-mono-tabular text-[12px] cursor-pointer ${
                             active
                               ? 'bg-[#2CE3F6] text-[#0B0E14] border-[#2CE3F6] font-semibold'
-                              : !slot.isAvailable
-                                ? 'bg-[#11161F] text-[#475569] border-[#232D3D] line-through opacity-50'
-                                : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D]'
+                              : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D]'
                           }`}
                         >
                           <span>{slot.timeSlot.replace('-', '–')}</span>
                           <span className="text-[10px]">
-                            {slot.isAvailable ? `${slot.remaining} м.` : '—'}
+                            {lang === 'uz' ? 'Bo‘sh' : 'Своб.'}
                           </span>
                         </button>
                       );
@@ -752,6 +740,19 @@ export function MiniAppClient({
                       placeholder={lang === 'uz' ? '3 ta oyna' : 'Например: 3 окна'}
                       className="w-full h-10 px-3 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px] text-[14px]"
                     />
+                  </div>
+
+                  <div className="p-3 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px] text-[11px] leading-relaxed space-y-0.5">
+                    <div className="text-[var(--status-success)] font-semibold">
+                      {lang === 'uz'
+                        ? 'Buyurtmada — bepul o‘lchov, o‘rnatish va dizayner yordami.'
+                        : 'Бесплатный замер, установка и помощь дизайнера при заказе.'}
+                    </div>
+                    <div className="text-[var(--text-secondary)]">
+                      {lang === 'uz'
+                        ? 'Buyurtma bo‘lmasa mutaxassis tashrifi xizmati — 100 000 UZS.'
+                        : 'При отсутствии заказа услуги выезда специалиста — 100 000 UZS.'}
+                    </div>
                   </div>
 
                   <button

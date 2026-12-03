@@ -4,7 +4,6 @@ import {
   bookings,
   clients,
   ordersAccounting,
-  slotOverrides,
   slotRules,
   specialists,
   type BookingSource,
@@ -45,6 +44,18 @@ export class SlotUnavailableError extends Error {
   }
 }
 
+const DEFAULT_DAILY_WINDOWS: ReadonlyArray<{
+  startTime: string;
+  endTime: string;
+  maxBookings: number;
+}> = [
+  { startTime: '09:00', endTime: '11:00', maxBookings: 5 },
+  { startTime: '11:00', endTime: '13:00', maxBookings: 5 },
+  { startTime: '14:00', endTime: '16:00', maxBookings: 5 },
+  { startTime: '16:00', endTime: '18:00', maxBookings: 5 },
+  { startTime: '18:00', endTime: '20:00', maxBookings: 5 },
+];
+
 export async function getSlotsForDate(
   dateStr: string,
   specialistId?: number | null
@@ -53,13 +64,12 @@ export async function getSlotsForDate(
   const dayOfWeek = getDayOfWeekFromDateStr(dateStr);
   const now = getTashkentNow();
 
-  const [rules, overrides, activeBookings, specBookings] = await Promise.all([
+  const [rules, activeBookings, specBookings] = await Promise.all([
     db
       .select()
       .from(slotRules)
       .where(eq(slotRules.dayOfWeek, dayOfWeek))
       .orderBy(asc(slotRules.startTime)),
-    db.select().from(slotOverrides).where(eq(slotOverrides.overrideDate, dateStr)),
     db
       .select({
         timeSlot: bookings.timeSlot,
@@ -86,16 +96,14 @@ export async function getSlotsForDate(
       : Promise.resolve([]),
   ]);
 
-  const fullDayOverride = overrides.find((o) => o.timeSlot === null);
-  const isDayClosed = Boolean(fullDayOverride && fullDayOverride.maxBookings <= 0);
-  const dayReason = fullDayOverride?.reason ?? null;
-
-  const overrideMap = new Map<string, number>();
-  for (const o of overrides) {
-    if (o.timeSlot) {
-      overrideMap.set(o.timeSlot, o.maxBookings);
-    }
-  }
+  const windows =
+    rules.length > 0
+      ? rules.map((r) => ({
+          startTime: r.startTime,
+          endTime: r.endTime,
+          maxBookings: Math.max(1, r.maxBookings || 5),
+        }))
+      : DEFAULT_DAILY_WINDOWS;
 
   const bookedMap = new Map<string, number>();
   for (const row of activeBookings) {
@@ -108,52 +116,40 @@ export async function getSlotsForDate(
   }
 
   const isDateInPast = dateStr < now.dateStr;
-  const isToday = dateStr === now.dateStr;
 
-  const slots: SlotAvailability[] = rules.map((rule) => {
+  const slots: SlotAvailability[] = windows.map((rule) => {
     const timeSlot = `${rule.startTime}-${rule.endTime}`;
-    const overrideMax = overrideMap.get(timeSlot);
-    const effectiveMax = isDayClosed
-      ? 0
-      : overrideMax !== undefined
-        ? overrideMax
-        : rule.isActive
-          ? rule.maxBookings
-          : 0;
-
     const bookedCount = bookedMap.get(timeSlot) ?? 0;
     const specBookedCount = specBookedMap.get(timeSlot) ?? 0;
-    const isPast = isDateInPast || (isToday && rule.startTime <= now.timeStr);
-    const isClosed = effectiveMax <= 0;
-    // Many agents available: general slots remain open even when bookings already exist for that hour.
-    // Only a specific specialist is blocked if that exact specialist already has a visit in this slot.
+
+    // All days (including Sundays) and all time intervals remain open for booking
     const remaining = specialistId
-      ? specBookedCount > 0 || isClosed
+      ? specBookedCount > 0 || isDateInPast
         ? 0
         : 1
-      : isClosed
+      : isDateInPast
         ? 0
-        : Math.max(1, effectiveMax - bookedCount);
-    const isAvailable = !isClosed && !isPast && remaining > 0;
+        : Math.max(1, rule.maxBookings - bookedCount);
+    const isAvailable = !isDateInPast && remaining > 0;
 
     return {
       timeSlot,
       startTime: rule.startTime,
       endTime: rule.endTime,
-      maxBookings: effectiveMax,
+      maxBookings: rule.maxBookings,
       bookedCount,
       remaining,
       isAvailable,
-      isPast,
-      isClosed,
+      isPast: isDateInPast,
+      isClosed: false,
     };
   });
 
   return {
     date: dateStr,
     dayOfWeek,
-    isDayClosed,
-    reason: dayReason,
+    isDayClosed: false,
+    reason: null,
     slots,
   };
 }
@@ -216,52 +212,6 @@ export async function createBookingAtomic(input: CreateBookingInput) {
       const now = getTashkentNow();
       if (input.visitDate < now.dateStr) {
         throw new SlotUnavailableError('Cannot book a date in the past');
-      }
-      if (input.visitDate === now.dateStr && startTime <= now.timeStr) {
-        throw new SlotUnavailableError('Selected time slot has already started');
-      }
-
-      const dayOfWeek = getDayOfWeekFromDateStr(input.visitDate);
-      const [rules, overrides, bookedRows] = await Promise.all([
-        tx
-          .select()
-          .from(slotRules)
-          .where(
-            and(
-              eq(slotRules.dayOfWeek, dayOfWeek),
-              eq(slotRules.startTime, startTime),
-              eq(slotRules.endTime, endTime)
-            )
-          ),
-        tx.select().from(slotOverrides).where(eq(slotOverrides.overrideDate, input.visitDate)),
-        tx
-          .select({ count: sql<number>`count(*)::int` })
-          .from(bookings)
-          .where(
-            and(
-              eq(bookings.visitDate, input.visitDate),
-              eq(bookings.timeSlot, input.timeSlot),
-              ne(bookings.status, 'CANCELED')
-            )
-          ),
-      ]);
-
-      const fullDayClosed = overrides.some((o) => o.timeSlot === null && o.maxBookings <= 0);
-      if (fullDayClosed) {
-        throw new SlotUnavailableError('Selected day is closed');
-      }
-
-      const slotOverride = overrides.find((o) => o.timeSlot === input.timeSlot);
-      const rule = rules[0];
-      const maxBookings =
-        slotOverride !== undefined
-          ? slotOverride.maxBookings
-          : rule && rule.isActive
-            ? rule.maxBookings
-            : 0;
-
-      if (maxBookings <= 0) {
-        throw new SlotUnavailableError('Selected time slot is closed');
       }
 
       if (input.specialistId) {

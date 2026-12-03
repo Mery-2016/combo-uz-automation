@@ -1491,21 +1491,16 @@ export function LandingClient({
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {days.slice(0, 12).map((d) => {
-                    const openCount = d.slots.filter((s) => s.isAvailable).length;
-                    const disabled = d.isDayClosed || openCount === 0;
                     const isSelected = selectedDate === d.date;
                     return (
                       <button
                         key={d.date}
                         type="button"
-                        disabled={disabled}
                         onClick={() => handleSelectDate(d.date)}
-                        className={`btn-tactile p-2.5 text-left border rounded-[2px] ${
+                        className={`btn-tactile p-2.5 text-left border rounded-[2px] cursor-pointer ${
                           isSelected
                             ? 'bg-[#14A9CE] text-[#0B0E14] border-[#2CE3F6]'
-                            : disabled
-                              ? 'bg-[#11161F] text-[#475569] border-[#232D3D] opacity-50 cursor-not-allowed'
-                              : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D] hover:border-[#2CE3F6] cursor-pointer'
+                            : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D] hover:border-[#2CE3F6]'
                         }`}
                       >
                         <div className="font-mono-tabular text-[12px] font-semibold">
@@ -1516,11 +1511,7 @@ export function LandingClient({
                             isSelected ? 'text-[#0B0E14] font-semibold' : 'text-[#2CE3F6]'
                           }`}
                         >
-                          {d.isDayClosed
-                            ? t.booking.dayClosedNote
-                            : openCount === 0
-                              ? t.booking.slotBusy
-                              : `${openCount} ${lang === 'uz' ? "bo'sh" : 'своб.'}`}
+                          {t.booking.slotFree}
                         </div>
                       </button>
                     );
@@ -1532,44 +1523,31 @@ export function LandingClient({
                 <div className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[#FFFFFF] mb-3">
                   {t.booking.stepSlotLabel}
                 </div>
-                {currentDayData?.isDayClosed ? (
-                  <div className="p-4 border border-[#232D3D] bg-[#11161F] text-[13px] text-[#94A3B8]">
-                    {t.booking.dayClosedNote}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {(currentDayData?.slots || []).map((slot) => {
-                      const isSelected = selectedSlot === slot.timeSlot;
-                      return (
-                        <button
-                          key={slot.timeSlot}
-                          type="button"
-                          disabled={!slot.isAvailable}
-                          onClick={() => {
-                            setSelectedSlot(slot.timeSlot);
-                            setCreatedBooking(null);
-                          }}
-                          className={`btn-tactile h-11 px-3 border rounded-[2px] flex items-center justify-between ${
-                            isSelected
-                              ? 'bg-[#2CE3F6] text-[#0B0E14] border-[#2CE3F6]'
-                              : !slot.isAvailable
-                                ? 'bg-[#11161F] text-[#475569] border-[#232D3D] line-through opacity-50 cursor-not-allowed'
-                                : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D] hover:border-[#2CE3F6] cursor-pointer'
-                          }`}
-                        >
-                          <span className="font-mono-tabular text-[13px] font-medium">
-                            {slot.timeSlot.replace('-', '–')}
-                          </span>
-                          <span className="font-mono-tabular text-[11px]">
-                            {slot.isAvailable
-                              ? `${t.booking.slotFree} (${slot.remaining})`
-                              : t.booking.slotBusy}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(currentDayData?.slots || []).map((slot) => {
+                    const isSelected = selectedSlot === slot.timeSlot;
+                    return (
+                      <button
+                        key={slot.timeSlot}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSlot(slot.timeSlot);
+                          setCreatedBooking(null);
+                        }}
+                        className={`btn-tactile h-11 px-3 border rounded-[2px] flex items-center justify-between cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#2CE3F6] text-[#0B0E14] border-[#2CE3F6]'
+                            : 'bg-[#11161F] text-[#FFFFFF] border-[#232D3D] hover:border-[#2CE3F6]'
+                        }`}
+                      >
+                        <span className="font-mono-tabular text-[13px] font-medium">
+                          {slot.timeSlot.replace('-', '–')}
+                        </span>
+                        <span className="font-mono-tabular text-[11px]">{t.booking.slotFree}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="p-4 bg-[#11161F] border border-[#232D3D] flex items-center justify-between gap-3">
@@ -1745,15 +1723,17 @@ export function LandingClient({
                     </div>
                   </div>
 
-                  <div className="px-3.5 py-2.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px] flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
-                    <Info className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0" strokeWidth={1.5} />
-                    <span className="font-semibold text-[var(--text-primary)]">
-                      {t.booking.visitFeeTitle}:
-                    </span>
-                    <span className="text-[var(--status-success)] font-medium">
-                      {t.booking.visitFeeFree}
-                    </span>
-                    <span className="text-[var(--text-secondary)]">{t.booking.visitFeePaid}</span>
+                  <div className="p-3.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px] flex items-start gap-2.5 text-[12px] leading-relaxed">
+                    <Info
+                      className="w-4 h-4 text-[var(--accent-brand)] shrink-0 mt-0.5"
+                      strokeWidth={1.5}
+                    />
+                    <div className="space-y-0.5">
+                      <div className="text-[var(--status-success)] font-semibold">
+                        {t.booking.visitFeeFree}
+                      </div>
+                      <div className="text-[var(--text-secondary)]">{t.booking.visitFeePaid}</div>
+                    </div>
                   </div>
 
                   <button
