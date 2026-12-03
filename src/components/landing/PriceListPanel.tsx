@@ -92,7 +92,7 @@ export function PriceListPanel({ lang }: { lang: ClientLanguage }) {
                     : 'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
                 }`}
               >
-                {lang === 'uz' ? 'Tyul jalyuzilar' : 'Тюлевые жалюзи'}
+                {lang === 'uz' ? 'Tyul jalyuzilar (DIKEY)' : 'Тюлевые жалюзи (DIKEY)'}
               </button>
               <button
                 type="button"

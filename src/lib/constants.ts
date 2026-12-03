@@ -75,7 +75,7 @@ export const CATALOG_SYSTEMS: CatalogSystemItem[] = [
   {
     id: 'tulle',
     index: '02',
-    title: { ru: 'Тюлевые жалюзи (День-Ночь)', uz: 'Tyul jalyuzilar (Kun-Tun)' },
+    title: { ru: 'Тюлевые жалюзи (DIKEY)', uz: 'Tyul jalyuzilar (DIKEY)' },
     subtitle: {
       ru: 'Воздушная тюлевая основа с поворотными вертикальными ламелями: эффект штор и точный контроль света.',
       uz: 'Aylanadigan vertikal lamelli nafis tyul asos: parda ko‘rinishi va yorug‘likni aniq nazorat qilish.',
@@ -247,7 +247,7 @@ export const CATALOG_SYSTEMS: CatalogSystemItem[] = [
 
 export const PRODUCT_LABELS: Record<ProductInterest, { ru: string; uz: string }> = {
   combo: { ru: 'Рулонные шторы «Комбо» (День-Ночь)', uz: 'Rulonli pardalar «Kombo» (Kun-Tun)' },
-  tulle: { ru: 'Тюлевые жалюзи (День-Ночь)', uz: 'Tyul jalyuzilar (Kun-Tun)' },
+  tulle: { ru: 'Тюлевые жалюзи (DIKEY)', uz: 'Tyul jalyuzilar (DIKEY)' },
   roller: { ru: 'Рулонные шторы «Ролло» (Ролла)', uz: 'Rulonli pardalar «Rollo» (Rolla)' },
   plisse: { ru: 'Жалюзи «Плиссе» / Honeycomb', uz: '«Plisse» / Honeycomb jalyuzilar' },
   double: { ru: 'Рулонные шторы «Дабл» (Double)', uz: 'Rulonli pardalar «Dabl» (Double)' },
