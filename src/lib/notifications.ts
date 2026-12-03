@@ -9,6 +9,7 @@ import {
   type ProductInterest,
 } from '@/db/schema';
 import { formatDateDots, PRODUCT_LABELS, STATUS_LABELS } from './constants';
+import { getMiniAppUrl } from './telegram-webapp';
 
 interface TelegramSendOptions {
   chatId: number | string;
@@ -114,7 +115,8 @@ export function buildBookingCreatedClientMessage(params: {
 }): string {
   const d = formatDateDots(params.visitDate);
   const s = params.timeSlot.replace('-', '–');
-  const product = PRODUCT_LABELS[params.productInterest][params.language];
+  const product =
+    PRODUCT_LABELS[params.productInterest]?.[params.language] || params.productInterest;
 
   if (params.language === 'uz') {
     return [
@@ -227,9 +229,30 @@ export async function notifyClient(params: {
               callback_data: `reschedule_req:${params.bookingId}`,
             },
           ],
+          [
+            {
+              text:
+                params.language === 'uz'
+                  ? 'Mini Appda «Mening arizalarim»'
+                  : 'Открыть заявку в Mini App',
+              web_app: { url: getMiniAppUrl('bookings') },
+            },
+          ],
         ],
       }
-    : undefined;
+    : {
+        inline_keyboard: [
+          [
+            {
+              text:
+                params.language === 'uz'
+                  ? 'Mini Appda «Mening arizalarim»'
+                  : 'Открыть заявку в Mini App',
+              web_app: { url: getMiniAppUrl('bookings') },
+            },
+          ],
+        ],
+      };
 
   const result = await sendTelegramMessage({
     chatId: params.telegramId,

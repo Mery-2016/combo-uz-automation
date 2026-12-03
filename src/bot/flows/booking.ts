@@ -27,6 +27,7 @@ import {
   notifyAdminNewBooking,
 } from '@/lib/notifications';
 import { createBookingAtomic, getSlotsForDate, SlotUnavailableError } from '@/lib/slots';
+import { getMiniAppUrl } from '@/lib/telegram-webapp';
 import { getBotTexts } from '../i18n';
 
 export type BookingStep =
@@ -71,6 +72,8 @@ export function initialSession(): BotSessionData {
 export function buildMainMenuKeyboard(lang: ClientLanguage): Keyboard {
   const t = getBotTexts(lang);
   return new Keyboard()
+    .webApp(t.btnMiniApp, getMiniAppUrl())
+    .row()
     .text(t.btnBook)
     .text(t.btnMyBookings)
     .row()
@@ -381,7 +384,7 @@ export async function showMyBookings(ctx: BotContext) {
   await ctx.reply(t.myBookingsHeader, { parse_mode: 'HTML' });
   for (const b of rows) {
     const statusLabel = STATUS_LABELS[b.status][lang];
-    const prodLabel = PRODUCT_LABELS[b.productInterest][lang];
+    const prodLabel = PRODUCT_LABELS[b.productInterest]?.[lang] || b.productInterest;
     const text = [
       `<b>#${b.id}</b> — ${statusLabel}`,
       `${formatDateDots(b.visitDate)}, ${b.timeSlot.replace('-', '–')}`,
@@ -391,15 +394,15 @@ export async function showMyBookings(ctx: BotContext) {
     const isActionable = !['INSTALLED', 'CANCELED'].includes(b.status);
     const kb = new InlineKeyboard();
     if (isActionable) {
-      kb.text(t.btnRequestReschedule, `reschedule_req:${b.id}`).text(
-        t.btnCancelBooking,
-        `cancel_booking:${b.id}`
-      );
+      kb.text(t.btnRequestReschedule, `reschedule_req:${b.id}`)
+        .text(t.btnCancelBooking, `cancel_booking:${b.id}`)
+        .row();
     }
+    kb.webApp(t.btnOpenMiniAppBookings, getMiniAppUrl('bookings'));
 
     await ctx.reply(text, {
       parse_mode: 'HTML',
-      reply_markup: isActionable ? kb : undefined,
+      reply_markup: kb,
     });
   }
 }

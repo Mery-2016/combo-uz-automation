@@ -5,7 +5,9 @@ export const BOT_TEXTS = {
     welcomeChooseLang:
       'Добро пожаловать в <b>COMBO.UZ</b> — производство и установка жалюзи и рулонных штор в Ташкенте.\n\nВыберите язык общения:',
     langSaved: 'Язык установлен: Русский.',
-    mainMenuTitle: 'Выберите действие:',
+    mainMenuTitle: 'Выберите действие (или откройте Mini App для быстрой записи):',
+    btnMiniApp: 'Открыть Mini App · Запись',
+    btnOpenMiniAppBookings: 'Открыть «Мои заявки» в Mini App',
     btnBook: 'Вызвать специалиста',
     btnMyBookings: 'Мои заявки',
     btnChangeLang: 'Tilni tanlash (RU / UZ)',
@@ -53,7 +55,9 @@ export const BOT_TEXTS = {
     welcomeChooseLang:
       "<b>COMBO.UZ</b>ga xush kelibsiz — Toshkentda jalyuzi va rulonli pardalar ishlab chiqarish va o'rnatish.\n\nMuloqot tilini tanlang:",
     langSaved: "Til tanlandi: O'zbekcha.",
-    mainMenuTitle: 'Kerakli bo‘limni tanlang:',
+    mainMenuTitle: 'Kerakli bo‘limni tanlang (yoki tezkor yozilish uchun Mini Appni oching):',
+    btnMiniApp: 'Mini App · Tezkor yozilish',
+    btnOpenMiniAppBookings: 'Mini Appda «Mening arizalarim»ni ochish',
     btnBook: 'Mutaxassis chaqirish',
     btnMyBookings: 'Mening arizalarim',
     btnChangeLang: 'Язык (RU / UZ)',

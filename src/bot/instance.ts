@@ -1,8 +1,9 @@
-import { Bot, session } from 'grammy';
+import { Bot, InlineKeyboard, session } from 'grammy';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { bookings, clients, type ClientLanguage, type ProductInterest } from '@/db/schema';
 import { formatDateDots, TASHKENT_DISTRICTS } from '@/lib/constants';
+import { getMiniAppUrl } from '@/lib/telegram-webapp';
 import {
   buildLanguageKeyboard,
   buildMainMenuKeyboard,
@@ -78,6 +79,12 @@ export function getBot(): Bot<BotContext> {
               reply_markup: buildMainMenuKeyboard(lang),
             }
           );
+          await ctx.reply(t.mainMenuTitle, {
+            reply_markup: new InlineKeyboard().webApp(
+              t.btnOpenMiniAppBookings,
+              getMiniAppUrl('bookings')
+            ),
+          });
           return;
         }
       }
@@ -93,12 +100,6 @@ export function getBot(): Bot<BotContext> {
       parse_mode: 'HTML',
       reply_markup: buildLanguageKeyboard(),
     });
-  });
-
-  // Helper command to discover ADMIN_TELEGRAM_CHAT_ID
-  bot.command('myid', async (ctx) => {
-    if (!ctx.chat) return;
-    await ctx.reply(`Chat ID: <code>${ctx.chat.id}</code>`, { parse_mode: 'HTML' });
   });
 
   // Language selection callback
@@ -119,6 +120,14 @@ export function getBot(): Bot<BotContext> {
     await ctx.reply(`${t.langSaved}\n${t.mainMenuTitle}`, {
       reply_markup: buildMainMenuKeyboard(lang),
     });
+    await ctx.reply(
+      lang === 'uz'
+        ? 'Mini App orqali o‘lchovga yozilish va arizalarni kuzatish mumkin:'
+        : 'Быстрая запись и статус ваших заявок доступны в Mini App:',
+      {
+        reply_markup: new InlineKeyboard().webApp(t.btnMiniApp, getMiniAppUrl()),
+      }
+    );
   });
 
   // Booking flow callbacks
