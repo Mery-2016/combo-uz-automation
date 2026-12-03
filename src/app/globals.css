@@ -83,6 +83,61 @@
   transform: scale(0.975);
 }
 
+/* Architectural CAD blueprint hairline grid for optical/blueprint stages */
+.blueprint-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(44, 227, 246, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(44, 227, 246, 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.blueprint-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(11, 14, 20, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 14, 20, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+[data-theme="dark"] .blueprint-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+}
+
+/* Custom precision optical slider */
+.combo-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  outline: none;
+}
+
+.combo-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent-logo);
+  border: 2px solid #0B0E14;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out);
+}
+
+.combo-range::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+.combo-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent-logo);
+  border: 2px solid #0B0E14;
+  cursor: pointer;
+}
+
 /* Nav link underline draw */
 .nav-link-draw {
   position: relative;

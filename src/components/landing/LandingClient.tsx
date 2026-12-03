@@ -4,22 +4,24 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
+  ArrowUpRight,
   Bot,
   Calculator,
   CalendarCheck,
   Check,
+  ChevronDown,
   Clock,
   Info,
-  LayoutGrid,
   MapPin,
+  Minus,
   Moon,
-  MoveHorizontal,
   Phone,
+  Plus,
   Send,
   SlidersHorizontal,
   Sun,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ClientLanguage, MountType } from '@/db/schema';
 import type { CatalogSystemDTO } from '@/lib/catalog';
 import {
@@ -55,6 +57,21 @@ interface LandingClientProps {
   storeInfo: StoreInfo;
 }
 
+type SectionId = 'hero' | 'systems' | 'calculator' | 'mounting' | 'booking';
+type CatalogFilter = 'all' | 'zebra' | 'roller' | 'special';
+
+function matchesFilter(sys: CatalogSystemDTO, filter: CatalogFilter): boolean {
+  if (filter === 'all') return true;
+  const hay = `${sys.id} ${sys.title.ru} ${sys.title.uz}`.toLowerCase();
+  if (filter === 'zebra') {
+    return hay.includes('combo') || hay.includes('день') || hay.includes('double') || hay.includes('tulle');
+  }
+  if (filter === 'roller') {
+    return hay.includes('rollo') || hay.includes('рулон') || hay.includes('mini') || hay.includes('cassette') || hay.includes('photo');
+  }
+  return hay.includes('plisse') || hay.includes('плиссе') || hay.includes('vertical') || hay.includes('horizontal') || hay.includes('вертик') || hay.includes('горизонт');
+}
+
 export function LandingClient({
   initialDays,
   initialNearest,
@@ -63,10 +80,12 @@ export function LandingClient({
   storeInfo,
 }: LandingClientProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const railSectionRef = useRef<HTMLElement>(null);
-  const railTrackRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
+  const spotlightPhotoRef = useRef<HTMLImageElement>(null);
+  const spotlightWipeRef = useRef<HTMLDivElement>(null);
   const mountStageRef = useRef<HTMLDivElement>(null);
+  const calcCounterRef = useRef<HTMLSpanElement>(null);
+  const prevCalcValRef = useRef<number>(0);
 
   const [lang, setLang] = useState<ClientLanguage>('ru');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -74,8 +93,15 @@ export function LandingClient({
   const [nearest, setNearest] = useState(initialNearest);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
-  const [catalogView, setCatalogView] = useState<'rail' | 'grid'>('rail');
-  const [railProgress, setRailProgress] = useState(0);
+  const [activeSection, setActiveSection] = useState<SectionId>('hero');
+  const [activeHighlight, setActiveHighlight] = useState<number>(0);
+
+  const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('all');
+  const [activeSystemId, setActiveSystemId] = useState<string>(
+    initialCatalogSystems[0]?.id || 'combo'
+  );
+  const [showSpotlightSpecs, setShowSpotlightSpecs] = useState(false);
+
   const [activeMount, setActiveMount] = useState<MountType>('wall');
 
   const firstAvailableDay =
@@ -99,9 +125,10 @@ export function LandingClient({
   const [calcSystemId, setCalcSystemId] = useState<string>(
     initialCatalogSystems[0]?.id || 'combo'
   );
-  const [calcWidthCm, setCalcWidthCm] = useState<string>('160');
-  const [calcHeightCm, setCalcHeightCm] = useState<string>('180');
-  const [calcQty, setCalcQty] = useState<string>('1');
+  const [calcWidthCm, setCalcWidthCm] = useState<number>(160);
+  const [calcHeightCm, setCalcHeightCm] = useState<number>(180);
+  const [calcQty, setCalcQty] = useState<number>(1);
+
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdBooking, setCreatedBooking] = useState<{
@@ -130,17 +157,48 @@ export function LandingClient({
     }
   }, []);
 
-  // Multi-stage GSAP Timeline + ScrollTrigger Pinned Horizontal Showcase + ContainerAnimation
+  const filteredSystems = useMemo(() => {
+    const list = initialCatalogSystems.filter((s) => matchesFilter(s, catalogFilter));
+    return list.length > 0 ? list : initialCatalogSystems;
+  }, [initialCatalogSystems, catalogFilter]);
+
+  const activeSystem =
+    filteredSystems.find((s) => s.id === activeSystemId) ||
+    filteredSystems[0] ||
+    initialCatalogSystems[0];
+
+  useEffect(() => {
+    if (filteredSystems.length > 0 && !filteredSystems.some((s) => s.id === activeSystemId)) {
+      setActiveSystemId(filteredSystems[0].id);
+    }
+  }, [filteredSystems, activeSystemId]);
+
+  // Master GSAP Architectural Choreography: Hero Aperture, Velocity Marquee, Scrubbed Ghost Type & Section Compass
   useEffect(() => {
     if (!rootRef.current) return;
     gsap.registerPlugin(ScrollTrigger);
 
     const mm = gsap.matchMedia();
     let marqueeTween: gsap.core.Tween | null = null;
+    let velocityResetTimer: number | undefined;
 
     const ctx = gsap.context(() => {
+      // Section tracking (active even when reduced motion is preferred)
+      const sections: SectionId[] = ['hero', 'systems', 'calculator', 'mounting', 'booking'];
+      sections.forEach((secId) => {
+        const el = document.getElementById(secId);
+        if (!el) return;
+        ScrollTrigger.create({
+          trigger: el,
+          start: 'top 48%',
+          end: 'bottom 48%',
+          onEnter: () => setActiveSection(secId),
+          onEnterBack: () => setActiveSection(secId),
+        });
+      });
+
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // 1. Hairline header scroll progress indicator
+        // 1. Scroll Progress Hairline
         gsap.to('.scroll-progress-bar', {
           scaleX: 1,
           ease: 'none',
@@ -152,155 +210,124 @@ export function LandingClient({
           },
         });
 
-        // 2. Hero Master Timeline (6-slat shutter opening + staggered typography wave)
+        // 2. Hero Multi-Stage Choreography (10-slat shutter aperture + clip-path split text wave)
         const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
         heroTl
-          .addLabel('slats', 0)
+          .addLabel('aperture', 0)
           .fromTo(
             '.hero-shutter-slat',
             { scaleY: 1 },
             {
               scaleY: 0,
-              duration: 0.56,
-              stagger: 0.055,
+              duration: 0.62,
+              stagger: { amount: 0.34, from: 'edges' },
               ease: 'power4.inOut',
             },
-            'slats'
+            'aperture'
           )
-          .from('.hero-coord-tag', { opacity: 0, x: -12, duration: 0.45 }, 'slats+=0.25')
-          .from('.hero-sim-dock', { opacity: 0, y: 16, duration: 0.5 }, 'slats+=0.28')
-          .addLabel('type', 0.05)
-          .from('.hero-eyebrow', { opacity: 0, x: -14, duration: 0.45 }, 'type')
-          .from('.hero-title', { opacity: 0, y: 26, duration: 0.65 }, 'type+=0.05')
-          .from('.hero-subtitle', { opacity: 0, y: 18, duration: 0.55 }, 'type+=0.12')
-          .from('.hero-nearest', { opacity: 0, y: 12, duration: 0.45 }, 'type+=0.18')
-          .from('.hero-cta', { opacity: 0, y: 12, duration: 0.5 }, 'type+=0.22')
+          .from('.hero-coord-tag', { opacity: 0, x: -12, duration: 0.42 }, 'aperture+=0.28')
+          .from('.hero-sim-dock', { opacity: 0, y: 18, duration: 0.5 }, 'aperture+=0.3')
+          .addLabel('editorial', 0.04)
+          .from('.hero-eyebrow', { opacity: 0, x: -16, duration: 0.45 }, 'editorial')
+          .fromTo(
+            '.hero-title-reveal',
+            { clipPath: 'inset(0 0 100% 0)', y: 24, opacity: 0 },
+            { clipPath: 'inset(0 0 0% 0)', y: 0, opacity: 1, duration: 0.72, ease: 'power4.out' },
+            'editorial+=0.06'
+          )
+          .from('.hero-subtitle', { opacity: 0, y: 14, duration: 0.5 }, 'editorial+=0.18')
+          .from('.hero-cta', { opacity: 0, y: 14, duration: 0.48 }, 'editorial+=0.24')
           .from(
-            '.hero-ribbon-item',
-            {
-              opacity: 0,
-              y: 18,
-              duration: 0.52,
-              stagger: { amount: 0.22, from: 'start' },
-            },
-            0.24
-          );
+            '.hero-chip-item',
+            { opacity: 0, y: 12, duration: 0.42, stagger: 0.055 },
+            'editorial+=0.3'
+          )
+          .from('.hero-spec-cell', { opacity: 0, y: 10, duration: 0.4, stagger: 0.06 }, 'editorial+=0.34');
 
-        // 3. Hero photo scrubbed depth parallax
+        // 3. Scrubbed Depth Parallax on Hero Window Image
         gsap.fromTo(
           '.hero-photo-parallax',
-          { scale: 1.08, yPercent: -3 },
+          { yPercent: -4 },
           {
-            scale: 1,
-            yPercent: 5,
+            yPercent: 6,
             ease: 'none',
             scrollTrigger: {
-              trigger: '.hero-section',
+              trigger: '#hero',
               start: 'top top',
               end: 'bottom top',
-              scrub: 0.6,
+              scrub: 0.7,
             },
           }
         );
 
-        // 4. Infinite architectural ticker marquee
+        // 4. Scroll-Velocity Reactive Infinite Marquee
         if (marqueeRef.current) {
           marqueeTween = gsap.to(marqueeRef.current, {
             xPercent: -50,
-            duration: 28,
+            duration: 24,
             ease: 'none',
             repeat: -1,
           });
-        }
 
-        // 5. Desktop Pinned Horizontal Showcase (when catalogView === 'rail' & >= 1024px)
-        mm.add('(min-width: 1024px)', () => {
-          if (catalogView === 'rail' && railSectionRef.current && railTrackRef.current) {
-            const track = railTrackRef.current;
-            const wrapper = railSectionRef.current;
-
-            const getScrollDist = () => Math.max(0, track.scrollWidth - wrapper.clientWidth + 48);
-
-            const horizontalTween = gsap.to(track, {
-              x: () => -getScrollDist(),
-              ease: 'none', // Required for containerAnimation sync
-              scrollTrigger: {
-                trigger: wrapper,
-                pin: true,
-                scrub: 0.75,
-                invalidateOnRefresh: true,
-                start: 'top 64px',
-                end: () => `+=${Math.max(400, getScrollDist())}`,
-                onUpdate: (self) => {
-                  setRailProgress(self.progress);
-                },
-              },
-            });
-
-            // Nested containerAnimation parallax on every horizontal card image
-            gsap.utils.toArray<HTMLElement>('.rail-card-photo').forEach((img) => {
-              gsap.fromTo(
-                img,
-                { xPercent: -5, scale: 1.08 },
-                {
-                  xPercent: 5,
-                  scale: 1.02,
-                  ease: 'none',
-                  scrollTrigger: {
-                    containerAnimation: horizontalTween,
-                    trigger: img.closest('.rail-card') || img,
-                    start: 'left right',
-                    end: 'right left',
-                    scrub: true,
-                  },
+          ScrollTrigger.create({
+            trigger: rootRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            onUpdate: (self) => {
+              if (!marqueeTween) return;
+              const vel = Math.min(3.4, 1 + Math.abs(self.getVelocity()) / 900);
+              gsap.to(marqueeTween, { timeScale: vel, duration: 0.22, overwrite: 'auto' });
+              window.clearTimeout(velocityResetTimer);
+              velocityResetTimer = window.setTimeout(() => {
+                if (marqueeTween) {
+                  gsap.to(marqueeTween, { timeScale: 1, duration: 0.7, ease: 'power2.out' });
                 }
-              );
-            });
-          } else {
-            ScrollTrigger.batch('.catalog-card', {
-              interval: 0.08,
-              batchMax: 3,
-              once: true,
-              start: 'top 90%',
-              onEnter: (batch) => {
-                gsap.fromTo(
-                  batch,
-                  { opacity: 0, y: 24 },
-                  { opacity: 1, y: 0, duration: 0.52, ease: 'power3.out', stagger: 0.07 }
-                );
-              },
-            });
-          }
-        });
-
-        // Mobile & Tablet Catalog batch reveal (no horizontal pin)
-        mm.add('(max-width: 1023px)', () => {
-          ScrollTrigger.batch('.catalog-card', {
-            interval: 0.08,
-            batchMax: 2,
-            once: true,
-            start: 'top 90%',
-            onEnter: (batch) => {
-              gsap.fromTo(
-                batch,
-                { opacity: 0, y: 22 },
-                { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.07 }
-              );
+              }, 140);
             },
           });
-        });
+        }
 
-        // 6. Scroll reveal blocks
+        // 5. Ghosted Architectural Typography Scrubbed Drift across Catalog
+        gsap.fromTo(
+          '.systems-ghost-word',
+          { xPercent: 8 },
+          {
+            xPercent: -14,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '#systems',
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.8,
+            },
+          }
+        );
+
+        // 6. Precision Reveal Blocks + Hairline Dividers Drawing on Scroll
         gsap.utils.toArray<HTMLElement>('.reveal-block').forEach((el) => {
           gsap.from(el, {
             opacity: 0,
             y: 24,
-            duration: 0.6,
+            duration: 0.62,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: el,
-              start: 'top 88%',
+              start: 'top 87%',
+              once: true,
+            },
+          });
+        });
+
+        gsap.utils.toArray<HTMLElement>('.draw-rule-x').forEach((line) => {
+          gsap.from(line, {
+            scaleX: 0,
+            transformOrigin: 'left center',
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: line,
+              start: 'top 90%',
               once: true,
             },
           });
@@ -308,21 +335,36 @@ export function LandingClient({
       });
     }, rootRef);
 
-    const handleMarqueeEnter = () => marqueeTween?.timeScale(0.3);
-    const handleMarqueeLeave = () => marqueeTween?.timeScale(1);
-    const marqueeNode = marqueeRef.current?.parentElement;
-    marqueeNode?.addEventListener('mouseenter', handleMarqueeEnter);
-    marqueeNode?.addEventListener('mouseleave', handleMarqueeLeave);
-
     return () => {
-      marqueeNode?.removeEventListener('mouseenter', handleMarqueeEnter);
-      marqueeNode?.removeEventListener('mouseleave', handleMarqueeLeave);
+      window.clearTimeout(velocityResetTimer);
       ctx.revert();
       mm.revert();
     };
-  }, [catalogView]);
+  }, []);
 
-  // Animate architectural blueprint SVG lines whenever activeMount changes
+  // Kinetic Louver Shutter Wipe & Scale Settle on Catalog Spotlight Change
+  useEffect(() => {
+    if (!spotlightPhotoRef.current || !spotlightWipeRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const tl = gsap.timeline();
+    tl.fromTo(
+      spotlightWipeRef.current,
+      { scaleX: 1, transformOrigin: 'right center' },
+      { scaleX: 0, duration: 0.48, ease: 'power4.inOut' }
+    ).fromTo(
+      spotlightPhotoRef.current,
+      { scale: 1.09, filter: 'contrast(1.06)' },
+      { scale: 1, filter: 'contrast(1)', duration: 0.6, ease: 'power3.out' },
+      0.04
+    );
+
+    return () => {
+      tl.kill();
+    };
+  }, [activeSystem?.id]);
+
+  // Multi-Stage CAD Blueprint Draw + Laser Scanline Sweep on Mounting Switch
   useEffect(() => {
     if (!mountStageRef.current) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -335,27 +377,77 @@ export function LandingClient({
             const len = el.getTotalLength();
             gsap.set(el, { strokeDasharray: len, strokeDashoffset: len });
           } catch {
-            // Skip elements without geometry length
+            // Skip geometry without length
           }
         });
         gsap.to(lines, {
           strokeDashoffset: 0,
           duration: 0.65,
-          stagger: 0.04,
+          stagger: 0.035,
           ease: 'power2.out',
           clearProps: 'strokeDasharray,strokeDashoffset',
         });
       }
+
       gsap.from('.mount-draw-fill', {
         scaleX: 0,
         transformOrigin: 'left center',
         duration: 0.45,
         ease: 'power3.out',
       });
+
+      gsap.fromTo(
+        '.mount-laser-scan',
+        { yPercent: -10, opacity: 0.85 },
+        { yPercent: 110, opacity: 0, duration: 0.85, ease: 'power2.inOut' }
+      );
     }, mountStageRef);
 
     return () => ctx.revert();
   }, [activeMount]);
+
+  const selectedCalcSys =
+    initialCatalogSystems.find((s) => s.id === calcSystemId) || initialCatalogSystems[0];
+  const parsedW = Math.max(35, Math.min(400, Number(calcWidthCm) || 35));
+  const parsedH = Math.max(40, Math.min(400, Number(calcHeightCm) || 40));
+  const parsedQty = Math.max(1, Math.min(30, Math.round(Number(calcQty) || 1)));
+  const unitAreaSqm = Math.max(1, Number(((parsedW / 100) * (parsedH / 100)).toFixed(2)));
+  const totalAreaSqm = Number((unitAreaSqm * parsedQty).toFixed(2));
+  const estimatedTotalUzs =
+    selectedCalcSys && selectedCalcSys.pricePerSqmUzs > 0
+      ? Math.round(totalAreaSqm * selectedCalcSys.pricePerSqmUzs)
+      : 0;
+
+  // GSAP Rolling Numeric Counter for Live Calculator Price
+  useEffect(() => {
+    const el = calcCounterRef.current;
+    if (!el || estimatedTotalUzs <= 0) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.textContent = formatUzs(estimatedTotalUzs);
+      prevCalcValRef.current = estimatedTotalUzs;
+      return;
+    }
+
+    const proxy = { val: prevCalcValRef.current || estimatedTotalUzs };
+    const tween = gsap.to(proxy, {
+      val: estimatedTotalUzs,
+      duration: 0.42,
+      ease: 'power2.out',
+      onUpdate: () => {
+        if (calcCounterRef.current) {
+          calcCounterRef.current.textContent = formatUzs(Math.round(proxy.val));
+        }
+      },
+      onComplete: () => {
+        prevCalcValRef.current = estimatedTotalUzs;
+      },
+    });
+
+    return () => {
+      tween.kill();
+    };
+  }, [estimatedTotalUzs]);
 
   function switchLanguage(next: ClientLanguage) {
     setLang(next);
@@ -370,27 +462,9 @@ export function LandingClient({
     document.documentElement.dataset.theme = next;
   }
 
-  const t = LANDING_COPY[lang];
-  const currentDayData = days.find((d) => d.date === selectedDate);
-  const totalGalleryCards = initialCatalogSystems.length + 2;
-  const activeRailNumber = Math.min(
-    totalGalleryCards,
-    Math.max(1, Math.round(railProgress * (totalGalleryCards - 1)) + 1)
-  );
-  const currentMountItem =
-    t.mounting.items.find((m) => m.id === activeMount) || t.mounting.items[0];
-
-  const selectedCalcSys =
-    initialCatalogSystems.find((s) => s.id === calcSystemId) || initialCatalogSystems[0];
-  const parsedW = Math.max(20, Math.min(500, Number(calcWidthCm) || 0));
-  const parsedH = Math.max(20, Math.min(500, Number(calcHeightCm) || 0));
-  const parsedQty = Math.max(1, Math.min(50, Math.round(Number(calcQty) || 1)));
-  const unitAreaSqm = Math.max(1, Number(((parsedW / 100) * (parsedH / 100)).toFixed(2)));
-  const totalAreaSqm = Number((unitAreaSqm * parsedQty).toFixed(2));
-  const estimatedTotalUzs =
-    selectedCalcSys && selectedCalcSys.pricePerSqmUzs > 0
-      ? Math.round(totalAreaSqm * selectedCalcSys.pricePerSqmUzs)
-      : 0;
+  function scrollToSection(id: string) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  }
 
   function handleApplyCalcToBooking() {
     if (!selectedCalcSys) return;
@@ -401,7 +475,7 @@ export function LandingClient({
         ? `Onlayn hisob: ${selectedCalcSys.title.uz}, ${parsedW}×${parsedH} sm, ${parsedQty} dona${estText}`
         : `Расчёт: ${selectedCalcSys.title.ru}, ${parsedW}×${parsedH} см, ${parsedQty} шт.${estText}`;
     setClientNote(noteText);
-    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
+    scrollToSection('booking');
   }
 
   async function refreshSlots(focusDate?: string) {
@@ -435,7 +509,7 @@ export function LandingClient({
 
   function handleChooseSystem(systemId: string) {
     setProductInterest(systemId);
-    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
+    scrollToSection('booking');
   }
 
   async function handleSubmitBooking(e: React.FormEvent) {
@@ -445,7 +519,7 @@ export function LandingClient({
       setSubmitError(
         lang === 'uz'
           ? "Iltimos, bo'sh sana va vaqtni tanlang."
-          : 'Пожалуйста, выберите свободную дату и временной слот.'
+          : 'Выберите свободную дату и слот.'
       );
       return;
     }
@@ -504,159 +578,82 @@ export function LandingClient({
     }
   }
 
+  const t = LANDING_COPY[lang];
+  const currentDayData = days.find((d) => d.date === selectedDate);
+  const currentMountItem =
+    t.mounting.items.find((m) => m.id === activeMount) || t.mounting.items[0];
   const botUrl = `https://t.me/${botUsername}`;
 
   const marqueeItems =
     lang === 'uz'
       ? [
-          'O‘Z ISHLAB CHIQARISHIMIZ',
+          'COMBO.UZ ATELIER',
           'TOSHKENT',
-          '24 SOAT ICHIDA TASHRIF',
-          '1–4 KUNDA TAYYORLASH',
+          '24 SOATDA TASHRIF',
+          '1–4 KUNDA TAYYOR',
           'KOMBO KUN-TUN',
           'ROLLO • TYUL • PLISSE',
-          'MEXANIZMLARGA 24 OY KAFOLAT',
+          '24 OY KAFOLAT',
         ]
       : [
-          'СОБСТВЕННОЕ ПРОИЗВОДСТВО',
+          'COMBO.UZ ATELIER',
           'ТАШКЕНТ',
-          'ВЫЕЗД ЗА 24 ЧАСА',
+          'ВЫЕЗД 24 ЧАСА',
           'ИЗГОТОВЛЕНИЕ 1–4 ДНЯ',
           'КОМБО ДЕНЬ-НОЧЬ',
           'РОЛЛО • ТЮЛЬ • ПЛИССЕ',
           'ГАРАНТИЯ 24 МЕСЯЦА',
         ];
 
-  function renderSystemCard(sys: CatalogSystemDTO, variant: 'rail' | 'grid') {
-    const isSelected = productInterest === sys.id;
-    const isRail = variant === 'rail';
-    return (
-      <article
-        key={sys.id}
-        className={`${
-          isRail
-            ? 'rail-card shrink-0 w-[85vw] sm:w-[390px] lg:w-[410px] border-r border-[var(--border-hairline)]'
-            : 'catalog-card border-b border-r border-[var(--border-hairline)]'
-        } card-hover-lift flex flex-col justify-between bg-[var(--bg-surface)]`}
-      >
-        <div>
-          <div className="px-5 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between bg-[var(--bg-canvas)]">
-            <span className="font-mono-tabular text-[12px] font-semibold text-[var(--accent-brand)]">
-              SYS // {sys.index}
-            </span>
-            <span className="font-mono-tabular text-[12px] font-semibold text-[var(--text-primary)]">
-              {sys.priceLabel
-                ? sys.priceLabel[lang]
-                : `${t.catalog.fromPrefix}${formatUzs(sys.pricePerSqmUzs).replace(' UZS', '')} ${t.catalog.priceSuffix}`}
-            </span>
-          </div>
+  const compassItems: { id: SectionId; index: string; label: string }[] = [
+    { id: 'hero', index: '00', label: lang === 'uz' ? 'Bosh' : 'Старт' },
+    { id: 'systems', index: '01', label: t.nav.systems },
+    { id: 'calculator', index: '02', label: t.nav.calculator },
+    { id: 'mounting', index: '03', label: t.nav.mounting },
+    { id: 'booking', index: '04', label: t.nav.booking },
+  ];
 
-          <div className="h-48 sm:h-52 overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
-            <img
-              src={sys.image}
-              alt={sys.title[lang]}
-              className={`${isRail ? 'rail-card-photo' : 'card-photo-zoom'} w-full h-full object-cover`}
-            />
-          </div>
-
-          <div className="p-5 space-y-3">
-            <h3 className="text-[18px] font-semibold tracking-[-0.015em]">{sys.title[lang]}</h3>
-            <p className="text-[14px] text-[var(--text-secondary)] leading-[1.5] line-clamp-2">
-              {sys.subtitle[lang]}
-            </p>
-
-            <div className="grid grid-cols-2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-              <div className="p-2.5 border-r border-[var(--border-hairline)]">
-                <div className="text-[11px] text-[var(--text-secondary)]">
-                  {t.catalog.lightLabel}
-                </div>
-                <div className="font-mono-tabular text-[13px] font-semibold mt-0.5">
-                  {sys.lightTransmission}
-                </div>
-              </div>
-              <div className="p-2.5">
-                <div className="text-[11px] text-[var(--text-secondary)]">
-                  {t.catalog.widthLabel}
-                </div>
-                <div className="font-mono-tabular text-[13px] font-semibold mt-0.5">
-                  {sys.widthRange}
-                </div>
-              </div>
-            </div>
-
-            <ul className="space-y-1 pt-1">
-              {sys.specs[lang].slice(0, 3).map((sp) => (
-                <li
-                  key={sp}
-                  className="text-[13px] text-[var(--text-secondary)] flex items-start gap-2"
-                >
-                  <span className="font-mono-tabular text-[var(--accent-brand)]">—</span>
-                  <span>{sp}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <div className="p-5 pt-0">
-          <button
-            type="button"
-            onClick={() => handleChooseSystem(sys.id)}
-            className={`btn-tactile w-full h-10 text-[13px] font-medium rounded-[2px] border flex items-center justify-center gap-2 cursor-pointer ${
-              isSelected
-                ? 'bg-[var(--bg-invert)] text-[var(--text-invert)] border-[var(--border-strong)]'
-                : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] hover:border-[var(--accent-brand)]'
-            }`}
-          >
-            {isSelected ? (
-              <>
-                <Check className="w-4 h-4" strokeWidth={1.5} />
-                {t.catalog.selectedBtn}
-              </>
-            ) : (
-              <>
-                {t.catalog.selectBtn}
-                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-              </>
-            )}
-          </button>
-        </div>
-      </article>
-    );
-  }
+  // Dynamic proportional CAD dimensions for Calculator visual preview
+  const cadMaxDim = Math.max(parsedW, parsedH, 100);
+  const cadFrameW = Math.round(52 + (parsedW / cadMaxDim) * 104);
+  const cadFrameH = Math.round(48 + (parsedH / cadMaxDim) * 86);
+  const cadX = Math.round((200 - cadFrameW) / 2);
+  const cadY = Math.round((160 - cadFrameH) / 2);
+  const cadSlats = Math.max(4, Math.floor(cadFrameH / 14));
 
   return (
     <div ref={rootRef} className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Sticky Header + Scroll Progress Hairline */}
+      {/* Minimal Architectural Header + Scroll Progress Hairline */}
       <header className="sticky top-0 z-40 h-16 bg-[var(--bg-canvas)]/92 backdrop-blur-md border-b border-[var(--border-hairline)]">
         <div className="max-w-[1380px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-          <a href="#" className="inline-flex items-center shrink-0">
+          <a href="#hero" className="inline-flex items-center shrink-0">
             <img
               src={theme === 'dark' ? '/images/logo-dark.png' : '/images/logo-light.png'}
-              alt="COMBO.UZ — интернет магазин жалюзи"
+              alt="COMBO.UZ"
               className="h-9 sm:h-10 w-auto object-contain"
             />
           </a>
 
-          <nav className="hidden md:flex items-center gap-7 text-[14px] font-medium text-[var(--text-secondary)]">
-            <a href="#systems" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
-              {t.nav.systems}
-            </a>
-            <a href="#calculator" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
-              {lang === 'uz' ? 'Kalkulyator' : 'Калькулятор'}
-            </a>
-            <a href="#mounting" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
-              {t.nav.mounting}
-            </a>
-            <a href="#booking" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
-              {t.nav.booking}
-            </a>
-            <a href="#contacts" className="nav-link-draw hover:text-[var(--text-primary)] transition-colors">
-              {t.nav.contacts}
-            </a>
+          <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium text-[var(--text-secondary)]">
+            {compassItems.slice(1).map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className={`nav-link-draw inline-flex items-center gap-1.5 transition-colors ${
+                  activeSection === item.id
+                    ? 'text-[var(--text-primary)] font-semibold'
+                    : 'hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span className="font-mono-tabular text-[11px] text-[var(--accent-brand)]">
+                  {item.index}
+                </span>
+                <span>{item.label}</span>
+              </a>
+            ))}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggleTheme}
@@ -670,7 +667,7 @@ export function LandingClient({
               )}
             </button>
 
-            <div className="relative flex items-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] rounded-[2px]">
+            <div className="flex items-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] rounded-[2px]">
               <button
                 type="button"
                 onClick={() => switchLanguage('ru')}
@@ -710,49 +707,24 @@ export function LandingClient({
         />
       </header>
 
-      {/* Inverted Asymmetric Architectural Hero (Visual-Left 5 cols + Monumental-Type-Right 7 cols + 4-Col Full-Width Bottom Ribbon) */}
-      <section className="hero-section border-b border-[var(--border-hairline)]">
+      {/* HERO: Asymmetric Left Editorial Typography + Right Dark Optical Day-Night Window */}
+      <section id="hero" className="border-b border-[var(--border-hairline)] blueprint-grid-subtle">
         <div className="max-w-[1380px] mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12">
-            {/* Left 5 cols: Optical Day-Night Stage + Black Spec Bar */}
-            <div className="lg:col-span-5 bg-[#0B0E14] flex flex-col lg:border-r border-[var(--border-hairline)] order-2 lg:order-1">
-              <HeroLightSimulator lang={lang} />
-              <div className="grid grid-cols-3 border-t border-[#232D3D] bg-[#0B0E14] text-[#FFFFFF]">
-                <div className="p-3.5 border-r border-[#232D3D]">
-                  <div className="text-[11px] text-[#94A3B8]">{t.hero.specWidthLabel}</div>
-                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5 text-[#2CE3F6]">
-                    {t.hero.specWidthVal}
-                  </div>
-                </div>
-                <div className="p-3.5 border-r border-[#232D3D]">
-                  <div className="text-[11px] text-[#94A3B8]">{t.hero.specFabricLabel}</div>
-                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
-                    {t.hero.specFabricVal}
-                  </div>
-                </div>
-                <div className="p-3.5">
-                  <div className="text-[11px] text-[#94A3B8]">{t.hero.specWarrantyLabel}</div>
-                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
-                    {t.hero.specWarrantyVal}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right 7 cols: Monumental Studio Typography + CTAs */}
-            <div className="lg:col-span-7 px-4 sm:px-8 lg:px-10 py-10 lg:py-14 flex flex-col justify-between gap-8 order-1 lg:order-2 bg-[var(--bg-surface)]">
+            {/* Left 7 cols: Concise Editorial Type, Interactive 4-Chip Strip & Primary CTAs */}
+            <div className="lg:col-span-7 px-4 sm:px-8 lg:px-12 py-10 lg:py-16 flex flex-col justify-between gap-8 bg-[var(--bg-surface)]/92 backdrop-blur-xs lg:border-r border-[var(--border-hairline)]">
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="hero-eyebrow inline-flex items-center gap-2 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] uppercase text-[var(--accent-brand)]">
+                  <div className="hero-eyebrow inline-flex items-center gap-2 font-mono-tabular text-[11px] font-semibold tracking-[0.08em] uppercase text-[var(--accent-brand)]">
                     <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
                     {t.hero.eyebrow}
                   </div>
-                  <div className="hero-nearest inline-flex items-center gap-2 px-3 py-1.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px]">
-                    <span className="w-2 h-2 bg-[var(--accent-logo)] inline-block" />
-                    <span className="text-[12px] text-[var(--text-secondary)]">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-logo)]" />
+                    <span className="text-[11px] text-[var(--text-secondary)]">
                       {t.hero.nearestPrefix}
                     </span>
-                    <span className="font-mono-tabular text-[12px] font-semibold text-[var(--text-primary)]">
+                    <span className="font-mono-tabular text-[11px] font-semibold text-[var(--text-primary)]">
                       {nearest
                         ? `${formatDateShort(nearest.date, lang)} · ${nearest.timeSlot.replace('-', '–')}`
                         : t.hero.nearestFallback}
@@ -761,19 +733,18 @@ export function LandingClient({
                 </div>
 
                 <h1
-                  className="hero-title font-semibold text-[var(--text-primary)] tracking-[-0.03em]"
-                  style={{ fontSize: 'clamp(1.95rem, 3.4vw, 3.25rem)', lineHeight: 1.06 }}
+                  className="hero-title-reveal font-semibold text-[var(--text-primary)] tracking-[-0.03em]"
+                  style={{ fontSize: 'clamp(1.95rem, 3.5vw, 3.35rem)', lineHeight: 1.05 }}
                 >
                   {t.hero.title}
                 </h1>
 
-                <p className="hero-subtitle text-[15px] sm:text-[17px] text-[var(--text-secondary)] max-w-[650px] leading-[1.6]">
+                <p className="hero-subtitle text-[15px] sm:text-[17px] text-[var(--text-secondary)] font-medium">
                   {t.hero.subtitle}
                 </p>
-              </div>
 
-              <div className="hero-cta space-y-4 pt-2 border-t border-[var(--border-hairline)]">
-                <div className="flex flex-wrap items-center gap-3">
+                {/* Primary CTAs */}
+                <div className="hero-cta flex flex-wrap items-center gap-3 pt-1">
                   <a
                     href="#booking"
                     className="btn-tactile h-12 px-6 bg-[var(--accent-brand)] text-[#FFFFFF] text-[14px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-2"
@@ -789,62 +760,116 @@ export function LandingClient({
                     {t.hero.ctaSecondary}
                   </a>
                 </div>
+              </div>
 
-                <div className="flex flex-wrap items-center gap-4 text-[12px] text-[var(--text-secondary)]">
-                  <button
-                    type="button"
-                    onClick={() => setAssistantOpen(true)}
-                    className="inline-flex items-center gap-1.5 hover:text-[var(--accent-brand)] transition-colors cursor-pointer"
-                  >
-                    <Bot className="w-3.5 h-3.5 text-[var(--accent-brand)]" strokeWidth={1.5} />
-                    {lang === 'uz' ? 'Yordamchi orqali tez tanlash' : 'Быстрый подбор с ассистентом'}
-                  </button>
-                  <span className="text-[var(--border-hairline)]">|</span>
-                  <a
-                    href={botUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 hover:text-[var(--accent-brand)] transition-colors"
-                  >
-                    <Send className="w-3.5 h-3.5 text-[var(--accent-brand)]" strokeWidth={1.5} />
-                    {lang === 'uz' ? 'Telegram orqali yozilish' : 'Записаться в Telegram'}
-                  </a>
+              {/* Interactive 4-Chip Advantage Strip (Zero Paragraph Clutter!) */}
+              <div className="pt-5 border-t border-[var(--border-hairline)] space-y-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {t.hero.highlights.map((item, idx) => {
+                    const active = activeHighlight === idx;
+                    return (
+                      <button
+                        key={item.short}
+                        type="button"
+                        onMouseEnter={() => setActiveHighlight(idx)}
+                        onClick={() => setActiveHighlight(idx)}
+                        className={`hero-chip-item text-left px-3 py-2 border rounded-[2px] transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#0B0E14] text-[#FFFFFF] border-[#2CE3F6]'
+                            : 'bg-[var(--bg-canvas)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-brand)]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[10px] font-mono-tabular">
+                          <span className={active ? 'text-[#2CE3F6]' : 'text-[var(--accent-brand)]'}>
+                            0{idx + 1}
+                          </span>
+                          <Check className="w-3 h-3 text-[var(--accent-logo)]" strokeWidth={2} />
+                        </div>
+                        <div className="text-[12px] font-semibold mt-0.5 truncate">
+                          {item.short}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Single Crisp Contextual Detail Line */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[13px]">
+                  <div className="flex items-center gap-2 text-[var(--text-primary)]">
+                    <span className="font-mono-tabular text-[11px] font-semibold text-[var(--accent-brand)]">
+                      0{activeHighlight + 1} //
+                    </span>
+                    <span className="font-medium">{t.hero.highlights[activeHighlight].title}:</span>
+                    <span className="text-[var(--text-secondary)]">
+                      {t.hero.highlights[activeHighlight].desc}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-[12px] shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setAssistantOpen(true)}
+                      className="inline-flex items-center gap-1 text-[var(--accent-brand)] font-medium hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      <Bot className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      AI-подбор
+                    </button>
+                    <a
+                      href={botUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    >
+                      <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      Mini App
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right 5 cols: Interactive Obsidian Day-Night Simulator + Spec Bar */}
+            <div className="lg:col-span-5 bg-[#0B0E14] flex flex-col">
+              <HeroLightSimulator lang={lang} />
+              <div className="grid grid-cols-3 border-t border-[#232D3D] bg-[#0B0E14] text-[#FFFFFF]">
+                <div className="hero-spec-cell p-3.5 border-r border-[#232D3D]">
+                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                    {t.hero.specWidthLabel}
+                  </div>
+                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5 text-[#2CE3F6]">
+                    {t.hero.specWidthVal}
+                  </div>
+                </div>
+                <div className="hero-spec-cell p-3.5 border-r border-[#232D3D]">
+                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                    {t.hero.specFabricLabel}
+                  </div>
+                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
+                    {t.hero.specFabricVal}
+                  </div>
+                </div>
+                <div className="hero-spec-cell p-3.5">
+                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                    {t.hero.specWarrantyLabel}
+                  </div>
+                  <div className="font-mono-tabular text-[12px] font-semibold mt-0.5">
+                    {t.hero.specWarrantyVal}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-
-          {/* Full-Span 4-Column Horizontal Advantage Ribbon */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-            {t.hero.highlights.map((item, idx) => (
-              <div
-                key={item.title}
-                className="hero-ribbon-item p-5 border-b sm:border-b-0 sm:border-r last:border-r-0 border-[var(--border-hairline)] flex flex-col justify-between gap-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-tabular text-[11px] font-semibold text-[var(--accent-brand)]">
-                    0{idx + 1}
-                  </span>
-                  <Check className="w-4 h-4 text-[var(--accent-logo)]" strokeWidth={2} />
-                </div>
-                <div className="text-[14px] leading-[1.45]">
-                  <div className="font-semibold text-[var(--text-primary)]">{item.title}</div>
-                  <p className="text-[13px] text-[var(--text-secondary)] mt-1">{item.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* Infinite Black Studio Ticker Band */}
+      {/* Scroll-Velocity Reactive Infinite Obsidian Ticker */}
       <div className="bg-[#0B0E14] text-[#FFFFFF] border-b border-[#232D3D] overflow-hidden py-3 select-none">
         <div ref={marqueeRef} className="flex w-max whitespace-nowrap will-change-transform">
           {[0, 1].map((dup) => (
             <div key={dup} className="flex items-center">
               {marqueeItems.map((txt, i) => (
                 <div key={`${dup}-${i}`} className="inline-flex items-center">
-                  <span className="font-mono-tabular text-[12px] tracking-[0.12em] uppercase px-5 text-[#E2E8F0]">
+                  <span className="font-mono-tabular text-[11px] tracking-[0.14em] uppercase px-5 text-[#E2E8F0]">
                     {txt}
                   </span>
                   <span className="w-1.5 h-1.5 bg-[#2CE3F6] inline-block" />
@@ -855,293 +880,474 @@ export function LandingClient({
         </div>
       </div>
 
-      {/* Section 01 / 04: Pinned Horizontal Architectural Showcase (Desktop) + Switchable Grid */}
+      {/* SECTION 01 / 04: Interactive Spotlight Atelier + Compact System Rail (Zero Card Wall!) */}
       <section
         id="systems"
-        ref={railSectionRef}
-        className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] overflow-hidden"
+        className="relative border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] overflow-hidden"
       >
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-10 lg:pt-12 pb-6">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+        {/* Scrubbed Giant Architectural Ghost Wordmark */}
+        <div
+          aria-hidden="true"
+          className="systems-ghost-word pointer-events-none select-none absolute -top-2 left-0 whitespace-nowrap font-mono-tabular font-bold tracking-[0.08em] text-[88px] lg:text-[148px] leading-none text-[var(--text-primary)] opacity-[0.03]"
+        >
+          COMBO.UZ // ATELIER
+        </div>
+
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12 lg:py-16 relative z-10">
+          {/* Header + Filter Chips */}
+          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-6">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
                 {t.catalog.sectionIndex}
               </div>
-              <h2 className="text-[30px] sm:text-[34px] font-semibold tracking-[-0.025em] mt-1">
+              <h2 className="text-[30px] sm:text-[36px] font-semibold tracking-[-0.025em] mt-1">
                 {t.catalog.title}
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              {catalogView === 'rail' && (
-                <div className="hidden lg:flex items-center gap-3 px-3.5 py-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[2px]">
-                  <span className="font-mono-tabular text-[12px] font-semibold text-[var(--accent-brand)]">
-                    {String(activeRailNumber).padStart(2, '0')} / {String(totalGalleryCards).padStart(2, '0')}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', ru: 'Все', uz: 'Barchasi' },
+                  { id: 'zebra', ru: 'День-Ночь', uz: 'Kun-Tun' },
+                  { id: 'roller', ru: 'Рулонные', uz: 'Rolikli' },
+                  { id: 'special', ru: 'Плиссе и др.', uz: 'Plisse' },
+                ] as const
+              ).map((f) => {
+                const active = catalogFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setCatalogFilter(f.id)}
+                    className={`btn-tactile px-3.5 h-8 text-[12px] font-medium border rounded-[2px] cursor-pointer ${
+                      active
+                        ? 'bg-[#0B0E14] text-[#2CE3F6] border-[#2CE3F6]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {lang === 'uz' ? f.uz : f.ru}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="draw-rule-x h-[1px] bg-[var(--border-hairline)] mb-8" />
+
+          {/* Split Stage: Spotlight Left (7 cols) + Ultra-Clean Index Selector Right (5 cols) */}
+          {activeSystem && (
+            <div className="reveal-block grid grid-cols-1 lg:grid-cols-12 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+              {/* Left 7 cols: Active System Spotlight */}
+              <div className="lg:col-span-7 flex flex-col justify-between lg:border-r border-b lg:border-b-0 border-[var(--border-hairline)]">
+                {/* Spotlight Header Bar */}
+                <div className="px-5 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono-tabular text-[12px] font-semibold px-2 py-0.5 bg-[#0B0E14] text-[#2CE3F6]">
+                      SYS // {activeSystem.index}
+                    </span>
+                    <span className="text-[12px] text-[var(--text-secondary)] hidden sm:inline">
+                      {t.catalog.subtitle}
+                    </span>
+                  </div>
+                  <span className="font-mono-tabular text-[14px] font-semibold text-[var(--text-primary)]">
+                    {activeSystem.priceLabel
+                      ? activeSystem.priceLabel[lang]
+                      : `${t.catalog.fromPrefix}${formatUzs(activeSystem.pricePerSqmUzs).replace(' UZS', '')} ${t.catalog.priceSuffix}`}
                   </span>
-                  <div className="w-24 h-1.5 bg-[var(--bg-subtle)] overflow-hidden">
-                    <div
-                      className="h-full bg-[var(--accent-logo)] transition-[width] duration-75"
-                      style={{ width: `${Math.max(8, Math.round(railProgress * 100))}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setCatalogView((v) => (v === 'rail' ? 'grid' : 'rail'));
-                  window.setTimeout(() => ScrollTrigger.refresh(), 80);
-                }}
-                className="btn-tactile hidden lg:inline-flex items-center gap-2 h-9 px-3.5 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[12px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] cursor-pointer"
-              >
-                {catalogView === 'rail' ? (
-                  <>
-                    <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    {lang === 'uz' ? 'Katak ko‘rinishi' : 'Показать сеткой'}
-                  </>
-                ) : (
-                  <>
-                    <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    {lang === 'uz' ? 'Gorizontal galereya' : 'Горизонтальная галерея'}
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Desktop Horizontal Pinned Rail View */}
-        {catalogView === 'rail' ? (
-          <>
-            <div className="hidden lg:block pb-10">
-              <div
-                ref={railTrackRef}
-                className="flex border-t border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] will-change-transform pl-6"
-              >
-                {initialCatalogSystems.map((sys) => renderSystemCard(sys, 'rail'))}
-
-                {/* SYS // 11 Consultation */}
-                <div className="rail-card card-hover-lift shrink-0 w-[390px] border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-6 flex flex-col justify-between">
-                  <div className="space-y-3">
-                    <div className="font-mono-tabular text-[12px] text-[var(--text-secondary)]">
-                      SYS // 11
-                    </div>
-                    <SlidersHorizontal
-                      className="w-6 h-6 text-[var(--text-primary)]"
-                      strokeWidth={1.5}
-                    />
-                    <h3 className="text-[18px] font-semibold">{t.booking.consultationOption}</h3>
-                    <p className="text-[14px] text-[var(--text-secondary)]">
-                      {lang === 'uz'
-                        ? "Qaysi tizim derazangizga mos kelishini bilmasangiz, muhandis barcha turlardagi namunalarni olib keladi."
-                        : 'Не уверены, какая система подойдет под ваши створки и откосы? Мастер привезет образцы всех систем на месте.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleChooseSystem('consultation')}
-                    className="btn-tactile mt-6 w-full h-10 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] cursor-pointer"
-                  >
-                    {t.catalog.selectBtn}
-                  </button>
                 </div>
 
-                {/* SYS // 12 Assistant */}
-                <div className="rail-card card-hover-lift shrink-0 w-[390px] border-r border-[var(--border-hairline)] bg-[#0B0E14] text-[#FFFFFF] p-6 flex flex-col justify-between">
-                  <div className="space-y-3">
-                    <div className="font-mono-tabular text-[12px] text-[#2CE3F6]">SYS // 12</div>
-                    <Bot className="w-6 h-6 text-[#2CE3F6]" strokeWidth={1.5} />
-                    <h3 className="text-[18px] font-semibold">
-                      {lang === 'uz' ? 'Assistent bilan tanlash' : 'Подбор через ассистента'}
-                    </h3>
-                    <p className="text-[14px] text-[#94A3B8]">
-                      {lang === 'uz'
-                        ? 'Tuman va tizimni yozishma orqali tanlang — bir daqiqada bo‘sh vaqtni band qilamiz.'
-                        : 'Напишите нужную систему и район — ассистент подскажет ориентир цены по прайсу и сразу запишет на замер.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setAssistantOpen(true)}
-                    className="btn-tactile mt-6 w-full h-10 bg-[#14A9CE] text-[#0B0E14] text-[13px] font-semibold rounded-[2px] hover:bg-[#2CE3F6] cursor-pointer"
-                  >
-                    {lang === 'uz' ? 'Assistentni ochish' : 'Открыть ассистента'}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Mobile & Tablet Responsive Grid Fallback */}
-            <div className="lg:hidden max-w-[1380px] mx-auto px-4 sm:px-6 pb-10">
-              <div className="grid grid-cols-1 md:grid-cols-2 border-l border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                {initialCatalogSystems.map((sys) => renderSystemCard(sys, 'grid'))}
-              </div>
-            </div>
-          </>
-        ) : (
-          /* Desktop Full Grid Mode */
-          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pb-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              {initialCatalogSystems.map((sys) => renderSystemCard(sys, 'grid'))}
-
-              <div className="catalog-card card-hover-lift border-b border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-6 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="font-mono-tabular text-[12px] text-[var(--text-secondary)]">
-                    SYS // 11
-                  </div>
-                  <SlidersHorizontal
-                    className="w-6 h-6 text-[var(--text-primary)]"
-                    strokeWidth={1.5}
+                {/* Image Viewport with Kinetic Shutter Wipe */}
+                <div className="relative h-[260px] sm:h-[340px] overflow-hidden bg-[#0B0E14]">
+                  <img
+                    ref={spotlightPhotoRef}
+                    src={activeSystem.image}
+                    alt={activeSystem.title[lang]}
+                    className="w-full h-full object-cover will-change-transform"
                   />
-                  <h3 className="text-[18px] font-semibold">{t.booking.consultationOption}</h3>
-                  <p className="text-[14px] text-[var(--text-secondary)]">
-                    {lang === 'uz'
-                      ? "Qaysi tizim derazangizga mos kelishini bilmasangiz, muhandis barcha turlardagi namunalarni olib keladi."
-                      : 'Не уверены, какая система подойдет под ваши створки и откосы? Мастер привезет образцы всех систем на месте.'}
-                  </p>
+                  <div
+                    ref={spotlightWipeRef}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[#0B0E14] scale-x-0"
+                  />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleChooseSystem('consultation')}
-                  className="btn-tactile mt-6 w-full h-10 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] cursor-pointer"
-                >
-                  {t.catalog.selectBtn}
-                </button>
+
+                {/* Focused Spotlight Info (Zero Clutter) */}
+                <div className="p-6 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="space-y-1 max-w-[460px]">
+                      <h3 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em]">
+                        {activeSystem.title[lang]}
+                      </h3>
+                      <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed">
+                        {activeSystem.subtitle[lang]}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3 font-mono-tabular text-[12px]">
+                      <div className="px-3 py-2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+                        <div className="text-[10px] text-[var(--text-secondary)] uppercase">
+                          {t.catalog.lightLabel}
+                        </div>
+                        <div className="font-semibold text-[var(--text-primary)] mt-0.5">
+                          {activeSystem.lightTransmission}
+                        </div>
+                      </div>
+                      <div className="px-3 py-2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+                        <div className="text-[10px] text-[var(--text-secondary)] uppercase">
+                          {t.catalog.widthLabel}
+                        </div>
+                        <div className="font-semibold text-[var(--text-primary)] mt-0.5">
+                          {activeSystem.widthRange}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Collapsible Specs Drawer inside Spotlight */}
+                  {showSpotlightSpecs && (
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[13px] text-[var(--text-secondary)]">
+                      {activeSystem.specs[lang].map((sp) => (
+                        <li key={sp} className="flex items-start gap-2">
+                          <span className="font-mono-tabular text-[var(--accent-brand)]">—</span>
+                          <span>{sp}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleChooseSystem(activeSystem.id)}
+                      className={`btn-tactile h-11 px-5 text-[13px] font-medium rounded-[2px] inline-flex items-center gap-2 cursor-pointer ${
+                        productInterest === activeSystem.id
+                          ? 'bg-[#0B0E14] text-[#2CE3F6] border border-[#2CE3F6]'
+                          : 'bg-[var(--accent-brand)] text-[#FFFFFF] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)]'
+                      }`}
+                    >
+                      {productInterest === activeSystem.id ? (
+                        <>
+                          <Check className="w-4 h-4" strokeWidth={1.8} />
+                          {t.catalog.selectedBtn}
+                        </>
+                      ) : (
+                        <>
+                          {t.catalog.selectBtn}
+                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCalcSystemId(activeSystem.id);
+                        scrollToSection('calculator');
+                      }}
+                      className="btn-tactile h-11 px-4 border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-primary)] text-[13px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Calculator className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      {lang === 'uz' ? 'Hisoblash' : 'Рассчитать'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowSpotlightSpecs((v) => !v)}
+                      className="ml-auto inline-flex items-center gap-1 text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      <span>{lang === 'uz' ? 'Xususiyatlar' : 'Детали'}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          showSpotlightSpecs ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <div className="catalog-card card-hover-lift border-b border-r border-[var(--border-hairline)] bg-[#0B0E14] text-[#FFFFFF] p-6 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="font-mono-tabular text-[12px] text-[#2CE3F6]">SYS // 12</div>
-                  <Bot className="w-6 h-6 text-[#2CE3F6]" strokeWidth={1.5} />
-                  <h3 className="text-[18px] font-semibold">
-                    {lang === 'uz' ? 'Assistent bilan tanlash' : 'Подбор через ассистента'}
-                  </h3>
-                  <p className="text-[14px] text-[#94A3B8]">
-                    {lang === 'uz'
-                      ? 'Tuman va tizimni yozishma orqali tanlang — bir daqiqada bo‘sh vaqtni band qilamiz.'
-                      : 'Напишите нужную систему и район — ассистент подскажет ориентир цены по прайсу и сразу запишет на замер.'}
-                  </p>
+              {/* Right 5 cols: Compact Index Selector List (One Line Per System!) */}
+              <div className="lg:col-span-5 flex flex-col justify-between bg-[var(--bg-canvas)]">
+                <div className="divide-y divide-[var(--border-hairline)] max-h-[540px] overflow-y-auto">
+                  {filteredSystems.map((sys) => {
+                    const isFocused = sys.id === activeSystem.id;
+                    const priceText = sys.priceLabel
+                      ? sys.priceLabel[lang]
+                      : `${t.catalog.fromPrefix}${formatUzs(sys.pricePerSqmUzs)}`;
+                    return (
+                      <button
+                        key={sys.id}
+                        type="button"
+                        onClick={() => setActiveSystemId(sys.id)}
+                        className={`w-full text-left px-4 py-3 flex items-center gap-3.5 transition-all cursor-pointer border-l-[3px] ${
+                          isFocused
+                            ? 'bg-[#0B0E14] text-[#FFFFFF] border-l-[#2CE3F6]'
+                            : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-l-transparent hover:bg-[var(--bg-subtle)] hover:pl-5'
+                        }`}
+                      >
+                        <img
+                          src={sys.image}
+                          alt={sys.title[lang]}
+                          className="w-12 h-10 object-cover border border-[var(--border-hairline)] shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`font-mono-tabular text-[11px] font-semibold ${
+                                isFocused ? 'text-[#2CE3F6]' : 'text-[var(--accent-brand)]'
+                              }`}
+                            >
+                              {sys.index}
+                            </span>
+                            <span className="text-[14px] font-semibold truncate">
+                              {sys.title[lang]}
+                            </span>
+                          </div>
+                          <div
+                            className={`font-mono-tabular text-[11px] mt-0.5 ${
+                              isFocused ? 'text-[#94A3B8]' : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            {priceText}
+                          </div>
+                        </div>
+                        <ArrowRight
+                          className={`w-4 h-4 shrink-0 transition-transform ${
+                            isFocused ? 'text-[#2CE3F6] translate-x-0.5' : 'text-[var(--text-secondary)]'
+                          }`}
+                          strokeWidth={1.5}
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setAssistantOpen(true)}
-                  className="btn-tactile mt-6 w-full h-10 bg-[#14A9CE] text-[#0B0E14] text-[13px] font-semibold rounded-[2px] hover:bg-[#2CE3F6] cursor-pointer"
-                >
-                  {lang === 'uz' ? 'Assistentni ochish' : 'Открыть ассистента'}
-                </button>
+
+                {/* Compact Bottom Action: Consultation or AI Picker */}
+                <div className="p-4 bg-[#0B0E14] text-[#FFFFFF] border-t border-[#232D3D] flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="text-[12px] text-[#94A3B8]">
+                    {lang === 'uz' ? 'Tanlashda qiynalayapsizmi?' : 'Сложно выбрать?'}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleChooseSystem('consultation')}
+                      className="btn-tactile px-3 h-8 border border-[#232D3D] text-[12px] text-[#FFFFFF] hover:border-[#2CE3F6] rounded-[2px] cursor-pointer"
+                    >
+                      {lang === 'uz' ? 'Joyida tanlash' : 'С мастером'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAssistantOpen(true)}
+                      className="btn-tactile px-3 h-8 bg-[#14A9CE] text-[#0B0E14] text-[12px] font-semibold rounded-[2px] hover:bg-[#2CE3F6] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Bot className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      AI-подбор
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </section>
 
-      {/* Calculator & Price List Studio Band */}
-      <section className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-10 lg:py-12 space-y-6">
-          <div
-            id="calculator"
-            className="reveal-block border border-[var(--border-strong)] bg-[var(--bg-canvas)]"
-          >
-            <div className="px-5 py-4 bg-[#0B0E14] text-[#FFFFFF] border-b border-[#232D3D] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <Calculator className="w-4 h-4 text-[#2CE3F6]" strokeWidth={1.5} />
-                <div>
-                  <div className="text-[14px] font-semibold">
-                    {lang === 'uz'
-                      ? 'Narxni onlayn hisoblash kalkulyatori'
-                      : 'Онлайн-калькулятор предварительной стоимости'}
-                  </div>
-                  <div className="font-mono-tabular text-[11px] text-[#94A3B8]">
-                    {lang === 'uz'
-                      ? 'Minimal hisob maydoni 1,0 m² · Yakuniy summa o‘lchovda aniqlanadi'
-                      : 'Минимальная расчётная площадь 1,0 м² · Точную смету мастер фиксирует на замере'}
-                  </div>
-                </div>
+      {/* SECTION 02 / 04: Live Parametric Calculator + Animated CAD Window Quote */}
+      <section
+        id="calculator"
+        className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+      >
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12 lg:py-16 space-y-6">
+          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+            <div>
+              <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
+                02 / 04
               </div>
-              <span className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[#2CE3F6]">
-                CALC // LIVE
-              </span>
+              <h2 className="text-[30px] sm:text-[36px] font-semibold tracking-[-0.025em] mt-1">
+                {lang === 'uz' ? 'Onlayn kalkulyator' : 'Онлайн-калькулятор'}
+              </h2>
             </div>
+            <p className="text-[14px] text-[var(--text-secondary)]">
+              {lang === 'uz'
+                ? 'Minimal hisob 1,0 m² · Aniq narx o‘lchovda belgilanadi'
+                : 'Минимальный расчёт 1,0 м² · Точная смета на замере'}
+            </p>
+          </div>
 
-            <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-              <div className="lg:col-span-4">
-                <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
-                  {lang === 'uz' ? 'Tizim turi' : 'Тип системы'}
+          <div className="reveal-block grid grid-cols-1 lg:grid-cols-12 border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+            {/* Left 7 cols: Tactile Controls */}
+            <div className="lg:col-span-7 p-6 space-y-5">
+              <div>
+                <label className="block text-[12px] text-[var(--text-secondary)] mb-1.5">
+                  {lang === 'uz' ? 'Tizim turi' : 'Система'}
                 </label>
                 <select
                   value={calcSystemId}
                   onChange={(e) => setCalcSystemId(e.target.value)}
-                  className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                  className="w-full h-11 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] font-medium focus:outline-none focus:border-[var(--border-strong)]"
                 >
                   {initialCatalogSystems.map((sys) => (
                     <option key={sys.id} value={sys.id}>
-                      {sys.title[lang]}
+                      {sys.index} · {sys.title[lang]}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="lg:col-span-2">
-                <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
-                  {lang === 'uz' ? 'Kenglik (sm)' : 'Ширина (см)'}
-                </label>
-                <input
-                  type="number"
-                  min={20}
-                  max={500}
-                  value={calcWidthCm}
-                  onChange={(e) => setCalcWidthCm(e.target.value)}
-                  className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
-                />
-              </div>
-
-              <div className="lg:col-span-2">
-                <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
-                  {lang === 'uz' ? 'Balandlik (sm)' : 'Высота (см)'}
-                </label>
-                <input
-                  type="number"
-                  min={20}
-                  max={500}
-                  value={calcHeightCm}
-                  onChange={(e) => setCalcHeightCm(e.target.value)}
-                  className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
-                />
-              </div>
-
-              <div className="lg:col-span-1">
-                <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
-                  {lang === 'uz' ? 'Soni' : 'Шт.'}
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={calcQty}
-                  onChange={(e) => setCalcQty(e.target.value)}
-                  className="w-full h-10 px-3 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-mono-tabular text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
-                />
-              </div>
-
-              <div className="lg:col-span-3 flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 pt-2 lg:pt-0">
-                <div className="lg:text-right">
-                  <div className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
-                    {lang === 'uz' ? 'Hisob maydoni:' : 'Расчётная площадь:'} {totalAreaSqm} m²
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[12px]">
+                    <span className="text-[var(--text-secondary)]">
+                      {lang === 'uz' ? 'Kenglik' : 'Ширина'}
+                    </span>
+                    <span className="font-mono-tabular font-semibold text-[var(--text-primary)]">
+                      {parsedW} см
+                    </span>
                   </div>
-                  <div className="font-mono-tabular text-[18px] font-semibold text-[var(--accent-brand)]">
-                    {estimatedTotalUzs > 0
-                      ? `${lang === 'uz' ? '' : 'от '}${formatUzs(estimatedTotalUzs)}${lang === 'uz' ? ' dan' : ''}`
-                      : selectedCalcSys?.priceLabel?.[lang] || '—'}
+                  <input
+                    type="range"
+                    min={35}
+                    max={400}
+                    value={parsedW}
+                    onChange={(e) => setCalcWidthCm(Number(e.target.value))}
+                    className="combo-range w-full bg-[var(--border-hairline)]"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[12px]">
+                    <span className="text-[var(--text-secondary)]">
+                      {lang === 'uz' ? 'Balandlik' : 'Высота'}
+                    </span>
+                    <span className="font-mono-tabular font-semibold text-[var(--text-primary)]">
+                      {parsedH} см
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={40}
+                    max={400}
+                    value={parsedH}
+                    onChange={(e) => setCalcHeightCm(Number(e.target.value))}
+                    className="combo-range w-full bg-[var(--border-hairline)]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[var(--border-hairline)]">
+                <div className="flex items-center gap-3">
+                  <span className="text-[12px] text-[var(--text-secondary)]">
+                    {lang === 'uz' ? 'Derazalar soni:' : 'Количество окон:'}
+                  </span>
+                  <div className="inline-flex items-center border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+                    <button
+                      type="button"
+                      onClick={() => setCalcQty((q) => Math.max(1, q - 1))}
+                      className="w-9 h-9 flex items-center justify-center hover:bg-[var(--bg-subtle)] cursor-pointer"
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="w-10 text-center font-mono-tabular text-[13px] font-semibold">
+                      {parsedQty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCalcQty((q) => Math.min(30, q + 1))}
+                      className="w-9 h-9 flex items-center justify-center hover:bg-[var(--bg-subtle)] cursor-pointer"
+                      aria-label="Increase quantity"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
+
+                <div className="font-mono-tabular text-[13px] text-[var(--text-secondary)]">
+                  {lang === 'uz' ? 'Maydon:' : 'Площадь:'}{' '}
+                  <strong className="text-[var(--text-primary)]">{totalAreaSqm} м²</strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Right 5 cols: Obsidian Parametric CAD Preview + Rolling GSAP Counter */}
+            <div className="lg:col-span-5 bg-[#0B0E14] text-[#FFFFFF] blueprint-grid-dark p-6 flex flex-col justify-between gap-5 lg:border-l border-t lg:border-t-0 border-[#232D3D]">
+              <div className="flex items-center justify-between font-mono-tabular text-[11px] text-[#2CE3F6]">
+                <span>CAD // {parsedW}×{parsedH} CM</span>
+                <span>{parsedQty} PCS</span>
+              </div>
+
+              {/* Dynamic Proportional Window SVG */}
+              <div className="flex items-center justify-center py-1">
+                <svg viewBox="0 0 200 160" className="w-full max-w-[240px] h-[145px]">
+                  <rect
+                    x={cadX}
+                    y={cadY}
+                    width={cadFrameW}
+                    height={cadFrameH}
+                    fill="#11161F"
+                    stroke="#2CE3F6"
+                    strokeWidth="1.4"
+                  />
+                  <rect
+                    x={cadX}
+                    y={cadY}
+                    width={cadFrameW}
+                    height={7}
+                    fill="#2CE3F6"
+                  />
+                  {Array.from({ length: cadSlats }).map((_, i) => {
+                    const y = cadY + 12 + i * 11;
+                    if (y >= cadY + cadFrameH - 4) return null;
+                    return (
+                      <line
+                        key={i}
+                        x1={cadX + 3}
+                        y1={y}
+                        x2={cadX + cadFrameW - 3}
+                        y2={y}
+                        stroke={i % 2 === 0 ? '#14A9CE' : '#232D3D'}
+                        strokeWidth="3"
+                      />
+                    );
+                  })}
+                  <text
+                    x="100"
+                    y={Math.min(156, cadY + cadFrameH + 14)}
+                    textAnchor="middle"
+                    fontSize="9"
+                    fill="#94A3B8"
+                    fontFamily="monospace"
+                  >
+                    {parsedW} cm
+                  </text>
+                </svg>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-[#232D3D]">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[12px] text-[#94A3B8]">
+                    {lang === 'uz' ? 'Taxminiy narx:' : 'Ориентир:'}
+                  </span>
+                  <div className="font-mono-tabular text-[22px] font-semibold text-[#2CE3F6]">
+                    {estimatedTotalUzs > 0 ? (
+                      <>
+                        {lang === 'uz' ? '' : 'от '}
+                        <span ref={calcCounterRef}>{formatUzs(estimatedTotalUzs)}</span>
+                        {lang === 'uz' ? ' dan' : ''}
+                      </>
+                    ) : (
+                      selectedCalcSys?.priceLabel?.[lang] || '—'
+                    )}
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleApplyCalcToBooking}
-                  className="btn-tactile w-full h-10 px-4 bg-[var(--accent-brand)] text-[#FFFFFF] text-[13px] font-medium rounded-[2px] hover:bg-[var(--bg-invert)] hover:text-[var(--text-invert)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="btn-tactile w-full h-11 bg-[#14A9CE] text-[#0B0E14] text-[13px] font-semibold rounded-[2px] hover:bg-[#2CE3F6] inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>{lang === 'uz' ? 'Hisob bilan yozilish' : 'Заказать с этим расчётом'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.6} />
                 </button>
               </div>
             </div>
@@ -1151,29 +1357,63 @@ export function LandingClient({
         </div>
       </section>
 
-      {/* Section 02 / 04: Interactive Architectural Blueprint Workbench (5 / 7 Asymmetric Split) */}
+      {/* SECTION 03 / 04: Reversed Split Mounting Blueprint Theatre */}
       <section
         id="mounting"
         className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
       >
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
+          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
                 {t.mounting.sectionIndex}
               </div>
-              <h2 className="text-[32px] font-semibold tracking-[-0.025em] mt-1">
+              <h2 className="text-[30px] sm:text-[36px] font-semibold tracking-[-0.025em] mt-1">
                 {t.mounting.title}
               </h2>
             </div>
-            <p className="text-[15px] text-[var(--text-secondary)] max-w-[460px]">
+            <p className="text-[14px] text-[var(--text-secondary)] max-w-[380px]">
               {t.mounting.subtitle}
             </p>
           </div>
 
           <div className="reveal-block grid grid-cols-1 lg:grid-cols-12 border border-t-0 border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            {/* Left 5 cols: 4 Interactive Mount Selector Rows */}
-            <div className="lg:col-span-5 divide-y divide-[var(--border-hairline)] lg:border-r border-[var(--border-hairline)]">
+            {/* Left 8 cols: Oversized Dark Architectural CAD Stage with Laser Scanline */}
+            <div
+              ref={mountStageRef}
+              className="relative overflow-hidden lg:col-span-8 p-6 lg:p-8 flex flex-col justify-between gap-5 bg-[#0B0E14] text-[#FFFFFF] blueprint-grid-dark lg:border-r border-b lg:border-b-0 border-[#232D3D]"
+            >
+              {/* Animated Laser Scan Sweep */}
+              <div
+                aria-hidden="true"
+                className="mount-laser-scan pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-[#2CE3F6] shadow-[0_0_16px_2px_rgba(44,227,246,0.65)] opacity-0"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[#2CE3F6]">
+                  BLUEPRINT // {currentMountItem.index}
+                </div>
+                <span className="font-mono-tabular text-[12px] px-3 py-1 bg-[#11161F] border border-[#2CE3F6] text-[#2CE3F6] rounded-[2px]">
+                  {t.mounting.toleranceLabel}: {currentMountItem.tolerance}
+                </span>
+              </div>
+
+              <MountSchematicSvg type={activeMount} large />
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[#232D3D]">
+                <span className="text-[14px] text-[#E2E8F0]">{currentMountItem.pros}</span>
+                <a
+                  href="#booking"
+                  className="btn-tactile h-9 px-4 bg-[#14A9CE] text-[#0B0E14] text-[12px] font-semibold rounded-[2px] hover:bg-[#2CE3F6] inline-flex items-center gap-1.5"
+                >
+                  {lang === 'uz' ? 'O‘lchovda aniqlash' : 'Выбрать замер'}
+                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.8} />
+                </a>
+              </div>
+            </div>
+
+            {/* Right 4 cols: Minimal 4 Selector Tabs (Zero Duplicate Text!) */}
+            <div className="lg:col-span-4 divide-y divide-[var(--border-hairline)] flex flex-col">
               {t.mounting.items.map((item) => {
                 const isSelected = activeMount === item.id;
                 return (
@@ -1181,43 +1421,28 @@ export function LandingClient({
                     key={item.id}
                     type="button"
                     onClick={() => setActiveMount(item.id)}
-                    className={`w-full text-left p-5 transition-colors cursor-pointer flex items-start justify-between gap-4 ${
+                    className={`flex-1 w-full text-left p-5 transition-colors cursor-pointer flex items-center justify-between gap-3 border-l-[3px] ${
                       isSelected
-                        ? 'bg-[#0B0E14] text-[#FFFFFF]'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                        ? 'bg-[var(--bg-canvas)] text-[var(--text-primary)] border-l-[var(--accent-brand)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-l-transparent hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`font-mono-tabular text-[12px] font-semibold ${
-                            isSelected ? 'text-[#2CE3F6]' : 'text-[var(--accent-brand)]'
-                          }`}
-                        >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono-tabular text-[11px] font-semibold text-[var(--accent-brand)]">
                           {item.index}
                         </span>
-                        <span
-                          className={`font-mono-tabular text-[11px] px-2 py-0.5 border rounded-[2px] ${
-                            isSelected
-                              ? 'border-[#232D3D] bg-[#161A22] text-[#E2E8F0]'
-                              : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
-                          }`}
-                        >
+                        <span className="font-mono-tabular text-[11px] px-1.5 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                           {item.tolerance}
                         </span>
                       </div>
-                      <div className="text-[16px] font-semibold">{item.title}</div>
-                      <p
-                        className={`text-[13px] leading-snug ${
-                          isSelected ? 'text-[#94A3B8]' : 'text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        {item.pros}
-                      </p>
+                      <div className="text-[16px] font-semibold text-[var(--text-primary)] mt-1">
+                        {item.title}
+                      </div>
                     </div>
                     <ArrowRight
-                      className={`w-4 h-4 shrink-0 mt-1 transition-transform ${
-                        isSelected ? 'text-[#2CE3F6] translate-x-0.5' : 'text-[var(--text-secondary)]'
+                      className={`w-4 h-4 shrink-0 transition-transform ${
+                        isSelected ? 'text-[var(--accent-brand)] translate-x-0.5' : 'opacity-40'
                       }`}
                       strokeWidth={1.5}
                     />
@@ -1225,71 +1450,34 @@ export function LandingClient({
                 );
               })}
             </div>
-
-            {/* Right 7 cols: Live Animated CAD Blueprint Stage */}
-            <div
-              ref={mountStageRef}
-              className="lg:col-span-7 p-6 lg:p-8 flex flex-col justify-between gap-6 bg-[var(--bg-surface)]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[var(--accent-brand)]">
-                    BLUEPRINT // {currentMountItem.index}
-                  </div>
-                  <h3 className="text-[20px] font-semibold text-[var(--text-primary)] mt-0.5">
-                    {currentMountItem.title}
-                  </h3>
-                </div>
-                <span className="font-mono-tabular text-[12px] px-3 py-1 bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-[var(--text-primary)] rounded-[2px]">
-                  {t.mounting.toleranceLabel}: {currentMountItem.tolerance}
-                </span>
-              </div>
-
-              <MountSchematicSvg type={activeMount} large />
-
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[var(--border-hairline)]">
-                <p className="text-[14px] text-[var(--text-secondary)] max-w-[420px]">
-                  {currentMountItem.pros}
-                </p>
-                <a
-                  href="#booking"
-                  className="btn-tactile h-9 px-4 bg-[var(--bg-invert)] text-[var(--text-invert)] text-[12px] font-medium rounded-[2px] hover:bg-[var(--accent-brand)] hover:text-[#FFFFFF] inline-flex items-center gap-1.5"
-                >
-                  {lang === 'uz' ? 'O‘lchovda aniqlash' : 'Уточнить на замере'}
-                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </a>
-              </div>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* Section 03 / 04: High-Contrast Dark/Light Split Booking Atelier */}
+      {/* SECTION 04 / 04: Streamlined Online Booking Atelier */}
       <section
         id="booking"
         className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
+          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
             <div>
               <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
                 {t.booking.sectionIndex}
               </div>
-              <h2 className="text-[32px] font-semibold tracking-[-0.025em] mt-1">
+              <h2 className="text-[30px] sm:text-[36px] font-semibold tracking-[-0.025em] mt-1">
                 {t.booking.title}
               </h2>
             </div>
-            <p className="text-[15px] text-[var(--text-secondary)] max-w-[460px]">
-              {t.booking.subtitle}
-            </p>
+            <p className="text-[14px] text-[var(--text-secondary)]">{t.booking.subtitle}</p>
           </div>
 
           <div className="reveal-block grid grid-cols-1 lg:grid-cols-12 border border-t-0 border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            {/* Left column (Black Atelier Schedule Panel): Date picker + Live Slots */}
+            {/* Left 5 cols: Obsidian Date & Live Slots */}
             <div className="lg:col-span-5 p-6 bg-[#0B0E14] text-[#FFFFFF] space-y-6 lg:border-r border-b lg:border-b-0 border-[#232D3D]">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[#FFFFFF]">
+                  <div className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[#FFFFFF]">
                     {t.booking.stepDateLabel}
                   </div>
                   <button
@@ -1298,7 +1486,7 @@ export function LandingClient({
                     className="text-[12px] font-medium text-[#2CE3F6] hover:text-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Bot className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    {lang === 'uz' ? 'Assistent orqali' : 'Через ассистента'}
+                    AI
                   </button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -1341,7 +1529,7 @@ export function LandingClient({
               </div>
 
               <div>
-                <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[#FFFFFF] mb-3">
+                <div className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[#FFFFFF] mb-3">
                   {t.booking.stepSlotLabel}
                 </div>
                 {currentDayData?.isDayClosed ? (
@@ -1384,32 +1572,30 @@ export function LandingClient({
                 )}
               </div>
 
-              <div className="p-4 bg-[#11161F] border border-[#232D3D] flex flex-col gap-3">
+              <div className="p-4 bg-[#11161F] border border-[#232D3D] flex items-center justify-between gap-3">
                 <div>
                   <div className="text-[13px] font-semibold text-[#FFFFFF]">
                     {t.booking.botFastTrackTitle}
                   </div>
-                  <p className="text-[12px] text-[#94A3B8] mt-0.5">
-                    {t.booking.botFastTrackDesc}
-                  </p>
+                  <p className="text-[11px] text-[#94A3B8] mt-0.5">{t.booking.botFastTrackDesc}</p>
                 </div>
                 <a
                   href={botUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-tactile h-9 px-3.5 border border-[#2CE3F6] bg-transparent text-[#2CE3F6] text-[12px] font-medium rounded-[2px] hover:bg-[#2CE3F6] hover:text-[#0B0E14] inline-flex items-center justify-center gap-1.5"
+                  className="btn-tactile shrink-0 h-9 px-3 border border-[#2CE3F6] text-[#2CE3F6] text-[12px] font-medium rounded-[2px] hover:bg-[#2CE3F6] hover:text-[#0B0E14] inline-flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  {t.booking.botFastTrackBtn}
+                  Mini App
                 </a>
               </div>
             </div>
 
-            {/* Right column (7 cols): Clean Form / Confirmation */}
+            {/* Right 7 cols: Concise Form / Success */}
             <div className="lg:col-span-7 p-6 lg:p-8 bg-[var(--bg-surface)]">
               {createdBooking ? (
                 <div className="h-full flex flex-col justify-between space-y-6">
-                  <div className="p-5 border border-[var(--status-success)] bg-[var(--bg-canvas)] space-y-3">
+                  <div className="p-5 border border-[var(--status-success)] bg-[var(--bg-canvas)] space-y-2.5">
                     <div className="inline-flex items-center gap-2 text-[var(--status-success)] text-[13px] font-semibold">
                       <Check className="w-4 h-4" strokeWidth={1.5} />
                       <span>
@@ -1421,9 +1607,7 @@ export function LandingClient({
                       {formatDateDots(createdBooking.visitDate)} ·{' '}
                       {createdBooking.timeSlot.replace('-', '–')}
                     </div>
-                    <p className="text-[14px] text-[var(--text-secondary)]">
-                      {t.booking.successBody}
-                    </p>
+                    <p className="text-[14px] text-[var(--text-secondary)]">{t.booking.successBody}</p>
                   </div>
 
                   <div className="space-y-3">
@@ -1448,7 +1632,7 @@ export function LandingClient({
               ) : (
                 <form onSubmit={handleSubmitBooking} className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                    <div className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--text-primary)]">
                       {t.booking.formTitle}
                     </div>
                     {selectedDate && selectedSlot && (
@@ -1533,49 +1717,43 @@ export function LandingClient({
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
-                      {t.booking.addressLabel}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder={t.booking.addressPlaceholder}
-                      className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
-                      {t.booking.noteLabel}
-                    </label>
-                    <input
-                      type="text"
-                      value={clientNote}
-                      onChange={(e) => setClientNote(e.target.value)}
-                      placeholder={t.booking.notePlaceholder}
-                      className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
-                    />
-                  </div>
-
-                  <div className="p-3.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px] flex items-start gap-2.5">
-                    <Info
-                      className="w-4 h-4 text-[var(--accent-brand)] shrink-0 mt-0.5"
-                      strokeWidth={1.5}
-                    />
-                    <div className="text-[12px] leading-[1.5] space-y-0.5">
-                      <div className="font-semibold text-[var(--text-primary)]">
-                        {t.booking.visitFeeTitle}
-                      </div>
-                      <div className="text-[var(--status-success)] font-medium">
-                        {t.booking.visitFeeFree}
-                      </div>
-                      <div className="text-[var(--text-secondary)]">
-                        {t.booking.visitFeePaid}
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
+                        {t.booking.addressLabel}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder={t.booking.addressPlaceholder}
+                        className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                      />
                     </div>
+                    <div>
+                      <label className="block text-[12px] text-[var(--text-secondary)] mb-1">
+                        {t.booking.noteLabel}
+                      </label>
+                      <input
+                        type="text"
+                        value={clientNote}
+                        onChange={(e) => setClientNote(e.target.value)}
+                        placeholder={t.booking.notePlaceholder}
+                        className="w-full h-10 px-3 bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[14px] focus:outline-none focus:border-[var(--border-strong)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="px-3.5 py-2.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[2px] flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+                    <Info className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0" strokeWidth={1.5} />
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {t.booking.visitFeeTitle}:
+                    </span>
+                    <span className="text-[var(--status-success)] font-medium">
+                      {t.booking.visitFeeFree}
+                    </span>
+                    <span className="text-[var(--text-secondary)]">{t.booking.visitFeePaid}</span>
                   </div>
 
                   <button
@@ -1592,122 +1770,41 @@ export function LandingClient({
         </div>
       </section>
 
-      {/* Section 04 / 04: Store Address & Contacts */}
-      <section
-        id="contacts"
-        className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
-      >
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <div className="reveal-block flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[var(--border-hairline)]">
+      {/* UNIFIED ARCHITECTURAL FOOTER + CONTACTS (Zero Duplicate Contact Cards!) */}
+      <footer id="contacts" className="bg-[var(--bg-rail)] text-[#FFFFFF] pb-20">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-10 lg:py-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-[#232D3D]">
             <div>
-              <div className="font-mono-tabular text-[12px] text-[var(--accent-brand)] tracking-[0.06em]">
-                {t.footer.sectionIndex}
-              </div>
-              <h2 className="text-[32px] font-semibold tracking-[-0.025em] mt-1">
-                {lang === 'uz' ? "Do'kon manzili va aloqa" : 'Контакты и адрес магазина'}
-              </h2>
+              <img
+                src="/images/logo-dark.png"
+                alt="COMBO.UZ"
+                className="h-10 w-auto object-contain"
+              />
+              <p className="text-[13px] text-[#94A3B8] mt-3">{t.footer.copyright}</p>
             </div>
-            <p className="text-[15px] text-[var(--text-secondary)] max-w-[460px]">
-              {lang === 'uz'
-                ? 'Shourumda mato va mexanizm namunalarini ko‘rishingiz yoki o‘lchovchini uyga chaqirishingiz mumkin.'
-                : 'Вы можете посмотреть образцы тканей в шоуруме магазина или вызвать замерщика с каталогами на дом.'}
-            </p>
-          </div>
 
-          <div className="reveal-block grid grid-cols-1 md:grid-cols-3 border-l border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="card-hover-lift border-r border-b border-[var(--border-hairline)] p-6 space-y-2.5 bg-[var(--bg-surface)]">
-              <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.05em] text-[var(--text-secondary)]">
-                <MapPin className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.5} />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.06em] text-[#94A3B8]">
+                <MapPin className="w-3.5 h-3.5 text-[#2CE3F6]" strokeWidth={1.5} />
                 {t.footer.addressLabel}
               </div>
-              <div className="text-[16px] font-semibold text-[var(--text-primary)] leading-snug">
+              <div className="text-[14px] text-[#FFFFFF]">
                 {lang === 'uz' ? storeInfo.addressUz : storeInfo.addressRu}
               </div>
               <a
                 href={storeInfo.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-brand)] hover:text-[var(--text-primary)] pt-1"
+                className="inline-flex items-center gap-1 text-[12px] text-[#2CE3F6] hover:underline pt-0.5"
               >
-                {lang === 'uz' ? 'Xaritada ochish' : 'Открыть на карте'}
-                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                {lang === 'uz' ? 'Xaritada ochish' : 'На карте'}
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
-            </div>
-
-            <div className="card-hover-lift border-r border-b border-[var(--border-hairline)] p-6 space-y-2.5 bg-[var(--bg-surface)]">
-              <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.05em] text-[var(--text-secondary)]">
-                <Phone className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.5} />
-                {t.footer.phoneLabel}
-              </div>
-              <a
-                href={`tel:${storeInfo.phone.replace(/\s+/g, '')}`}
-                className="block font-mono-tabular text-[18px] font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
-              >
-                {storeInfo.phone}
-              </a>
-              {storeInfo.phone2 && (
-                <a
-                  href={`tel:${storeInfo.phone2.replace(/\s+/g, '')}`}
-                  className="block font-mono-tabular text-[16px] font-medium text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
-                >
-                  {storeInfo.phone2}
-                </a>
-              )}
-              <a
-                href={botUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] pt-1"
-              >
-                <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
-                Telegram: @{botUsername}
-              </a>
-            </div>
-
-            <div className="card-hover-lift border-r border-b border-[var(--border-hairline)] p-6 space-y-2.5 bg-[var(--bg-surface)]">
-              <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.05em] text-[var(--text-secondary)]">
-                <Clock className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.5} />
-                {t.footer.hoursLabel}
-              </div>
-              <div className="font-mono-tabular text-[16px] font-semibold text-[var(--text-primary)]">
-                {lang === 'uz' ? storeInfo.hoursUz : storeInfo.hoursRu}
-              </div>
-              <p className="text-[13px] text-[var(--text-secondary)]">
-                {lang === 'uz'
-                  ? "Har bir vaqt oralig'ida bir nechta mutaxassislarimiz ishlaydi."
-                  : 'В каждом временном интервале работают несколько выездных специалистов.'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-[var(--bg-rail)] text-[#FFFFFF]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-[#2B2D33]">
-            <div>
-              <img
-                src="/images/logo-dark.png"
-                alt="COMBO.UZ — интернет магазин жалюзи"
-                className="h-10 w-auto object-contain"
-              />
-              <p className="text-[13px] text-[#8E929B] mt-3">{t.footer.copyright}</p>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[12px] text-[#8E929B]">
-                <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} />
-                {t.footer.addressLabel}
-              </div>
-              <div className="text-[14px] text-[#FFFFFF]">
-                {lang === 'uz' ? storeInfo.addressUz : storeInfo.addressRu}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[12px] text-[#8E929B]">
-                <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.06em] text-[#94A3B8]">
+                <Clock className="w-3.5 h-3.5 text-[#2CE3F6]" strokeWidth={1.5} />
                 {t.footer.hoursLabel}
               </div>
               <div className="font-mono-tabular text-[14px] text-[#FFFFFF]">
@@ -1716,13 +1813,13 @@ export function LandingClient({
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-[12px] text-[#8E929B]">
-                <Phone className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.06em] text-[#94A3B8]">
+                <Phone className="w-3.5 h-3.5 text-[#2CE3F6]" strokeWidth={1.5} />
                 {t.footer.phoneLabel}
               </div>
               <a
                 href={`tel:${storeInfo.phone.replace(/\s+/g, '')}`}
-                className="block font-mono-tabular text-[15px] font-semibold text-[#FFFFFF] hover:text-[#2CE3F6]"
+                className="block font-mono-tabular text-[16px] font-semibold text-[#FFFFFF] hover:text-[#2CE3F6]"
               >
                 {storeInfo.phone}
               </a>
@@ -1738,10 +1835,10 @@ export function LandingClient({
                 href={botUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[13px] text-[#D1DBE5] hover:text-[#2CE3F6]"
+                className="inline-flex items-center gap-1.5 text-[12px] text-[#2CE3F6] hover:underline"
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
-                @{botUsername}
+                @{botUsername} · Mini App
               </a>
             </div>
           </div>
@@ -1752,6 +1849,31 @@ export function LandingClient({
           </div>
         </div>
       </footer>
+
+      {/* Floating Magnetic Section Orientation Compass */}
+      <nav
+        aria-label="Quick section orientation"
+        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 bg-[#0B0E14]/92 backdrop-blur-md border border-[#232D3D] px-2 py-1.5 flex items-center gap-1 shadow-xl max-w-[95vw] overflow-x-auto"
+      >
+        {compassItems.map((item) => {
+          const active = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollToSection(item.id)}
+              className={`px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap rounded-[2px] transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                active
+                  ? 'bg-[#14A9CE] text-[#0B0E14] font-semibold'
+                  : 'text-[#94A3B8] hover:text-[#FFFFFF]'
+              }`}
+            >
+              <span className="font-mono-tabular text-[10px] opacity-80">{item.index}</span>
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       <BookingAssistant
         lang={lang}
